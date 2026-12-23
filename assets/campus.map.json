@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "mapId": "zhyz-meihua",
-  "revision": "0a84d7cc248e6e7746a5fa56d0a5c14c63823a347ae0213d800b6e3cdcbc68df",
+  "revision": "1b3060b0f912630bd7c3ca0ab65cfa3e0c54185a46e623aa10820bbb518b804a",
   "geometry": "campus.glb",
-  "sha256": "0d70c2d97a85e73c5ca653464131a66a2325fafdad4ec9209eb323ad6da8dcb1",
+  "sha256": "eb3d078dd2435dd27a6c1504a06dbcb2493e30f051eb050f4a739b063a36e8fd",
   "units": "m",
   "up": "+Y",
   "killY": -6,
@@ -343,16 +343,16 @@
       ]
     },
     "canteen": {
-      "name": "二饭堂",
+      "name": "二饭堂 · 正门",
       "position": [
-        -61.47633,
-        0.26,
-        -130.13146
+        -66.18379,
+        0.105,
+        -141.77678
       ],
       "lookAt": [
-        -59.04542,
-        2.44,
-        -124.98688
+        -57.3954,
+        3.66,
+        -141.1272
       ]
     },
     "classroom": {

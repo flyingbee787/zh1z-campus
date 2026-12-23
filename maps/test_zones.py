@@ -69,7 +69,7 @@ def test(folder, master, packs):
                         '--',op,str(folder),str(master)], check=True)
     def run(key, file, *args, error=None):
         op = 'merge' if args else 'check'
-        result = subprocess.run([sys.executable, HERE/'zone.py', op, packs/(key+'.zip'), folder/file, *args],
+        result = subprocess.run([sys.executable, '-X', 'utf8', HERE/'zone.py', op, packs/(key+'.zip'), folder/file, *args],
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         if error:
             assert result.returncode and error.encode() in result.stdout, result.stdout.decode(errors='replace')

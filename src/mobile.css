@@ -19,7 +19,7 @@ body.touchMode{
 .touchMode.flying :is(#walkHeader,#walkExit,#pad,#tools,#head,#info,#flightBar,#labels,#meter,nav,#foot,#characterActions,.wHelp),
 .touchMode.flying #campusLive .bar,
 .touchMode.walking :is(#touchReturn,#touchLand,#touchAltitude),
-.touchMode.flying:not(.walking) #touchBar :is(#touchOnline,#touchChat,#touchNav,#touchMore),
+.touchMode.flying:not(.walking) #touchBar :is(#touchOnline,#touchChat,#touchWarp,#touchNav,#touchMore),
 .touchMode.flying:not(.walking) :is(#touchJump,#laugh,#touchMenu,#touchLocation){display:none!important}
 .touchMode #touchBar{
  display:flex;position:fixed;top:var(--topEdge);left:var(--leftEdge);z-index:8;
@@ -27,10 +27,13 @@ body.touchMode{
  border:1px solid #ffffff38;border-radius:16px;color:#fff;background:#0c2c38e8;
  box-shadow:0 4px 14px #0b26352e
 }
-#touchBar button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;
- height:36px;min-width:0;padding:0 12px;border-radius:12px}
-#touchBar button:active,#touchBar [aria-expanded=true]{background:#ffffff23}
-#touchBar button:hover{background:#ffffff23;color:#fff}
+#touchBar :is(button,label){display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;
+ height:36px;min-width:0;padding:0 12px;border-radius:12px;white-space:nowrap}
+#touchBar :is(button,label):is(:active,:hover),#touchBar [aria-expanded=true]{background:#ffffff23;color:#fff}
+#touchWarp{position:relative}
+#touchWarp:focus-within{outline:2px solid #79f6bc}
+/* The native picker covers the entire shortcut, including its icon. */
+#touchWarp #warp{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
 #touchBar svg{width:17px;height:17px}
 #touchBar #touchOnline{background:#157366;color:#fff}
 #touchOnline i{width:7px;height:7px;border-radius:50%;background:#79f6bc}
@@ -119,6 +122,9 @@ body.touchMode #campusLive.keyboard #chat :is(#emotes,p.hint){display:none}
 body.touchMode #campusLive.keyboard #chatPin{display:none}
 body.touchMode #campusLive.keyboard.compact #liveCard.chatOpen .tabs{margin-bottom:2px;padding-bottom:2px}
 body.touchMode #campusLive.keyboard.tiny #liveCard.chatOpen .tabs{display:none}
+@media(orientation:landscape) and (max-height:435px){
+ body.touchMode.walking #campusLive #liveCard.chatOpen{width:380px}
+}
 @media(orientation:landscape) and (max-height:370px){
  body.touchMode #campusLive #liveCard.chatOpen{padding:5px 9px}
  body.touchMode #campusLive #liveCard.chatOpen .tabs{padding-bottom:2px;margin-bottom:3px}
@@ -129,15 +135,12 @@ body.touchMode #campusLive.keyboard.tiny #liveCard.chatOpen .tabs{display:none}
 #touchMenu{background:#fcfffe;box-shadow:0 7px 26px #03243538;padding:12px 14px;color:#163a41;border-radius:16px;width:368px}
 #touchMenu .touchTitle{display:flex;align-items:center;justify-content:space-between;font-size:16px}
 #touchMenu #touchClose{font-size:21px;padding:4px 9px}
-#touchChoices,#touchOptions{display:grid;gap:7px;margin:8px 0}
-#touchChoices{grid-template-columns:96px minmax(0,1fr)}
-#touchChoices label{font-size:11px;color:#426862;min-width:0}
+#touchChoices{display:block;font-size:11px;color:#426862;margin:8px 0}
 body.touchMode #touchChoices select,body.touchMode #touchMenu #bayChoice{
  display:block;max-width:100%;width:100%;margin:3px 0 0;font-size:13px;background:#e2f3ee;color:#00594e;padding:8px 6px;border-radius:8px
 }
-#touchOptions{grid-template-columns:repeat(3,1fr)}
+#touchOptions{display:grid;gap:7px;margin:8px 0;grid-template-columns:repeat(3,1fr)}
 body.touchMode #touchChoices #stairPick{font-size:12px}
-@media(max-width:370px){#touchChoices{grid-template-columns:1fr}}
 body.touchMode #touchMenu button:not(#touchClose),body.touchMode #touchMenu #walkPanel .wRow button{
  color:#123e44;background:#edf4f4;font-size:12px;font-weight:600;padding:8px 5px;min-height:36px;
  display:flex;align-items:center;justify-content:center;gap:5px;border-radius:9px
@@ -166,14 +169,19 @@ body.touchMode.walking #tourBox .tourLegend{display:flex}
 #rotateTip strong{font-size:20px}
 #rotateTip p{font-size:14px;line-height:1.8;color:#d3ebe9;margin:10px 0 22px}
 #rotateTip button{font-size:13px;border:1px solid #ffffff50;border-radius:22px;padding:9px 22px}
+@media(max-width:700px){
+ #touchBar :is(button,label){padding:0 7px;gap:4px;font-size:12px}
+ #touchBar #liveCount{font-size:12px}
+}
 @media(max-width:480px){
  body.touchMode{--stick:116px;--leftEdge:max(9px,env(safe-area-inset-left));--rightEdge:max(9px,env(safe-area-inset-right))}
- #touchBar button{padding:0 clamp(4px,2vw,9px);gap:4px;font-size:12px}
- #touchBar #liveCount{font-size:12px}
  #touchJump{width:79px;bottom:calc(var(--bottomEdge) + 40px)}
  #touchStick{bottom:calc(var(--bottomEdge) + 22px)}
 }
-@media(max-width:360px){#touchBar button{padding:0 5px}#touchBar svg{width:14px}}
+@media(max-width:400px){#touchBar svg{display:none}}
+@media(max-width:360px),(min-width:571px) and (max-width:620px){
+ #touchBar :is(button,label){padding:0 5px}
+}
 @media(max-height:315px){body.touchMode{--stick:88px;--topEdge:5px;--bottomEdge:5px}#touchJump{width:64px}}
 @media(orientation:landscape){
  body.touchMode.walking #tourBox:not([hidden]){display:grid;grid-template-columns:120px minmax(0,1fr);

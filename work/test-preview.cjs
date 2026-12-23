@@ -39,6 +39,14 @@ async function main(){
    }
    const [desktop,phone]=pages;
    for(const p of pages)await p.waitForFunction(()=>parseInt(document.getElementById('liveCount').textContent)===2);
+   assert(await phone.isVisible('#touchBar #warp'));
+   for(const p of pages){
+     for(const [key,label] of [['diningGate','二饭堂（二饭） · 正门'],['diningGallery','二楼外廊'],['quad',' · 内院'],['quadstairs','回转梯'],['quadwash','洗漱区']]){
+       await p.evaluate(key=>location.hash=key,key);
+       await p.waitForFunction(label=>document.getElementById('walkState').textContent.includes(label),label);
+     }
+     await p.selectOption('#warp','plaza');
+   }
    await desktop.keyboard.down('e');await pause(350);await desktop.keyboard.up('e');
    await phone.tap('#touchChat');
    await desktop.click('#chatBtn');

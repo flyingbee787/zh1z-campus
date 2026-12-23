@@ -578,6 +578,7 @@ function destinationOptions(reset=true){
        level===c.n-1?[new Option('屋面平台','deck')]:[];
    if(!level&&c.lobby)opts.push(new Option('首层展厅','exhibit'));
    if(!level&&c.entry)opts.push(new Option('一楼正门','gate'));
+   if(c.destinations?.[level]?.veranda)opts.push(new Option('二楼外廊','veranda'));
    toPlace.replaceChildren(...opts,new Option(level&&level<c.n-1&&c.facility==='roof'?'休息平台':'楼梯口',''));return
  }
  const bays=outside.routeGraph(c).bays[level];
@@ -588,6 +589,7 @@ function destinationOptions(reset=true){
     options.push(new Option(roomTitle(r)+' '+(i+1)+(r.gateRoom?' · 门楼':' · 示意'),'bay'+i))
  });
  if(c.k===29&&level===4)options.push(new Option('观景露台','terrace'));
+ if(walk.washes[c.wc]?.courtWash)for(const [key,label] of Object.entries(walk.bathStops))options.push(new Option(label,key));
  toPlace.replaceChildren(...options,new Option('楼梯口',''),new Option('洗手区','wash'))
 }
 dest.onchange=()=>{destinationOptions();drawMap(true)};
@@ -757,10 +759,12 @@ function campusGuide(){
  const place=c?building+' '+(c.k===17?'':floorText(c,level)+' ')+toPlace.selectedOptions[0].text.split(' · ')[0]:t.name;
  if(c){
     if(isVenue(c))aim=lookAtStop(c,level,kind);
-    else if(kind==='gate')aim=[-46.4,56.53,end[2]+1.61];
+    else if(kind==='gate')aim=[...(c.entryLook||[-46.4,56.53]),end[2]+1.61];
+    else if(kind==='veranda')aim=[...c.destinations[level].veranda[1],end[2]+1.43];
     else if(c.spots?.[kind])aim=[...c.spots[kind][1],end[2]+(kind==='dine'?1.17:1.73)];
     else if(c.broad)aim=[...(c.flights[level]?.[1]||c.roots[1]).slice(0,2),end[2]+(level===2?1.6:3.32)];
     else if(kind==='terrace')aim=walk.terraceLook;
+    else if(walk.bathStops[kind])aim=walk.bathLook(c,kind,end[2]);
     else if(kind==='southWing'||kind==='northWing')aim=[end[0]+(kind==='southWing'?4:-4),end[1],end[2]+1.55];
     else if(kind==='wash')aim=walk.pt(walk.washes[c.wc],0,-2.48,end[2]+1.2);
     else if(kind.startsWith('bay')){
@@ -841,6 +845,7 @@ function walkHud(){
      choice.replaceChildren(new Option(c.k===940?'选观景窗':'馆内位置',''),...opts.map(q=>new Option(campusName(venueText[q]),q)))
    }else choice.replaceChildren(new Option(c.dorm?'选本层寝室':'选本层房间',''),...w.g.bays[i].map((r,j)=>new Option((c.k===32?girlsWing(r.centre[1])+' · ':'')+roomTitle(r)+' '+(j+1)+(r.gateRoom?' · 门楼':' · 示意'),'bay'+j)));
    if(w.g.targets[i+'terrace'])choice.add(new Option('观景露台','terrace'));
+   for(const [key,label] of Object.entries(walk.bathStops))if(w.g.targets[i+key])choice.add(new Option(label,key));
    w.level=i
  }
  choice.hidden=!isVenue(c)&&!w.g.bays[i].length;choice.disabled=busy||onStair;
@@ -892,8 +897,9 @@ function selectWalk(i=3,level=0){
  visit={core,g:outside.routeGraph(core),surface:outside.building(core).surface,place:'楼梯口',guide:null};
  document.body.classList.add('walking');dest.value=core.k===32&&core.x<-140?'b32s':'b'+core.k;destinationOptions();
  fly.fov=70;fly.updateProjectionMatrix();
- walkPosition(core.broad?visit.g.targets[level]:walk.pt(core,core.transverse?.landing??-1,1.59,core.z+level*core.step));
- fly.lookAt(point(core.broad?[...(core.flights[level]?.[1]||core.roots[1]).slice(0,2),core.z+level*core.step+3.5]:walk.pt(core,core.transverse?.landing??-1,core.transverse?.rear??-4.1,core.z+level*core.step+(core.transverse?1.58:2.18))));
+ const startSide=core.rounded?(level===core.n-1?-1:1):core.transverse?.landing??-1;
+ walkPosition(core.broad?visit.g.targets[level]:walk.pt(core,startSide,1.59,core.z+level*core.step));
+ fly.lookAt(point(core.broad?[...(core.flights[level]?.[1]||core.roots[1]).slice(0,2),core.z+level*core.step+3.5]:walk.pt(core,startSide,core.transverse?.rear??-4.1,core.z+level*core.step+(core.transverse?1.58:2.18))));
  if(isVenue(core)&&!level){
    walkPosition(visit.g.targets['0gate']);visit.place=core.name+'入口';
    fly.lookAt(point(lookAtStop(core,0,'gate')))
@@ -968,13 +974,14 @@ function autoWalk(action){
  if(points.length<2)return;
  const d=[0];
  for(let j=1;j<points.length;j++)d.push(d[j-1]+walk.dist(points[j-1],points[j]));
- const name=venueText[type]||({terrace:'观景露台',deck:'屋面平台',exhibit:'首层展厅',dine:'就餐区',serve:'打饭窗口'})[type]|| (type.startsWith('bay')?roomTitle(chosen)+' '+(Number(type.slice(3))+1):type==='room'?roomTitle(chosen):type==='wash'?'洗手区':'楼梯口');
+ const name=venueText[type]||walk.bathStops[type]||({terrace:'观景露台',deck:'屋面平台',exhibit:'首层展厅',dine:'就餐区',serve:'打饭窗口'})[type]|| (type.startsWith('bay')?roomTitle(chosen)+' '+(Number(type.slice(3))+1):type==='room'?roomTitle(chosen):type==='wash'?'洗手区':'楼梯口');
  let aim;
  if(isVenue(c))aim=lookAtStop(c,floor,type);
  else if(c.destinations?.[floor]?.[type])aim=[...c.destinations[floor][type][1],c.z+floor*c.step+1.58];
  else if(c.spots?.[type])aim=[...c.spots[type][1],c.z+floor*c.step+(type==='dine'?1.15:1.75)];
  else if(c.broad)aim=[...(c.flights[floor]?.[1]||c.roots[1]).slice(0,2),c.z+floor*c.step+2];
  else if(type==='terrace')aim=walk.terraceLook;
+ else if(walk.bathStops[type])aim=walk.bathLook(c,type,c.z+floor*c.step);
  else if(type==='wash')aim=walk.pt(walk.washes[c.wc],0,-2.48,c.z+floor*c.step+1.19);
  else if(c.dorm&&type!==''){
     const r=chosen;
@@ -1330,6 +1337,37 @@ async function start(){
    visit.place='沿连廊可到尚德楼③';walkHud();redraw()
  }
  const revision=location.hash.slice(1)||document.body.dataset.start;
+ if(revision==='diningGate'||revision==='diningGallery'){
+    registerStart(revision,()=>{
+       const gallery=revision==='diningGallery';
+       selectWalk(walk.cores.findIndex(c=>c.k===3467367),gallery?1:0);
+       if(!player.first)player.toggleView();
+       const c=visit.core;
+       const [pos,aim]=gallery?c.destinations[1].veranda.map((p,i)=>[...p,c.z+c.step+i*1.43]):c.frontView;
+       if(!gallery)contextFor(null);
+       walkPosition(pos);fly.lookAt(point(aim));
+       toLevel.value=gallery?'1':'0';destinationOptions(false);toPlace.value=gallery?'veranda':'gate';
+       visit.place=gallery?'二饭堂 · 二楼外廊':'二饭堂 · 正门';walkHud();redraw()
+    });
+    teleport(revision);return
+ }
+ if(['quad','quadwash','quadstairs'].includes(revision)){
+    registerStart(revision,()=>{
+       selectWalk(walk.cores.findIndex(c=>c.k===206&&c.rounded));
+       if(!player.first)player.toggleView();
+       const wc=walk.washes[visit.core.wc];
+       if(revision==='quad'){
+          contextFor(null);
+          walkPosition(walk.pt(wc,-5.15,14,.138));fly.lookAt(point(walk.pt(wc,1.26,4,6.47)));
+          visit.place='至明楼 · 内院'
+       }else if(revision==='quadwash'){
+          walkPosition(walk.pt(wc,0,.38));fly.lookAt(point(walk.pt(wc,0,-4,1.6)));
+          visit.place='至明楼 · 洗漱区'
+       }else visit.place='至明楼 · 左后方内院回转梯';
+       walkHud();redraw()
+    });
+    teleport(revision);return
+ }
  if(revision==='terrace'){
     registerStart(revision,()=>{
        selectWalk(walk.cores.findIndex(c=>c.k===29&&c.desc==='体育馆侧'),4);

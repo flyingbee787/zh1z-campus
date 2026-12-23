@@ -16,6 +16,10 @@ export function local(c,x,y){
 // wall, turn at half height, then return on the gallery side.
 export function stairLine(c){
  const {lip:L,run:d,turn}=c;
+ if(c.rounded){
+    const arc=Array.from({length:11},(_,i)=>[Math.cos(i*Math.PI/10),-L-d-.09-Math.sin(i*Math.PI/10),.5]);
+    return [[1,1.34,0],[1,-L,0],...arc,[-1,-L,1],[-1,1.34,1]]
+ }
  if(!c.transverse)return [[-1,1.34,0],[-1,-L,0],[-1,-L-d,.5],[-1,-turn,.5],[1,-turn,.5],[1,-L-d,.5],[1,-L,1],[1,1.34,1]];
  const {front,rear,end,landing}=c.transverse;
  return [[landing,1.34,0],[landing,rear,0],[-end,rear,0],[end,rear,.5],
@@ -57,6 +61,10 @@ function onTerrace(x,y){
  const [u,v]=local(north,x,y);
  return u>34.49&&v>47.5&&Math.hypot(Math.max(0,u-47.7),Math.max(0,v-59.92))<5.23
 }
+export const bathStops={shower:'淋浴间',toilet:'卫生间'};
+export function bathLook(c,key,z){
+ return pt(washes[c.wc],key==='shower'?4.32:-4.32,-4.58,z+1.35)
+}
 export function graph(c){
  const links=[],targets={},nodes=[],bays=[];
  function follow(p,q){
@@ -88,7 +96,13 @@ export function graph(c){
        if(floorGrid(c,i))for(const [k,[p]] of Object.entries(c.destinations?.[i]||c.spots))targets[i+k]=[...p,z]
     }else{
        for(const [x,y] of shaft.wash)p=follow(p,[x,y,z]);
-       targets[i+'wash']=p
+       targets[i+'wash']=p;
+       const w=washes[c.wc];
+       if(w?.courtWash)for(const key of Object.keys(bathStops)){
+          const u=key==='shower'?4.32:-4.32;
+          const corner=follow(p,pt(w,u,-.76,z));
+          targets[i+key]=follow(corner,pt(w,u,-1.89,z))
+       }
     }
     if(c.k===29&&i===4){
       const rear=cores.find(t=>t.k===29&&t.desc==='体育馆侧');
@@ -233,6 +247,25 @@ function gymPlan(c,from,goal){
 export function plan(g,from,target){
  const c=g.core,goal=g.targets[target];
  if(!goal)return [];
+ const wash=washes[c.wc];
+ if(wash?.courtWash){
+    // Resolve the aisle before projecting onto the graph. This keeps paths out
+    // of the sink islands and prevents snapping to rooms on the floor below.
+    const [u,v]=local(wash,...from),x=Math.abs(u),side=Math.sign(u)||1;
+    const i=clamp(Math.round((from[2]-c.z)/c.step),0,c.n-1),z=c.z+i*c.step;
+    if(Math.abs(z-from[2])<.25&&v<-.12&&v> -8.65&&x<(v< -5.41?3.5:6.1)){
+       const start=[from],via=(a,b)=>start.push(pt(wash,a,b,z));
+       if(v< -1.23){
+          const aisle=(x>2.56&&v> -5.39?4.32:1.18)*side;
+          const cross=v< -5.4?Math.min(v,-5.92):v;
+          if(cross!==v)via(u,cross);
+          via(aisle,cross);
+          if(Math.abs(aisle)>4&&target===i+(side>0?'shower':'toilet'))return joinPaths(start,[goal]);
+          via(aisle,-.76)
+       }
+       return joinPaths(start,stairPath(g,g.targets[i+'wash'],target))
+    }
+ }
    // 从树池背后返回时沿最近的一侧绕过环椅，再接回走廊。
    if(c.k===29&&Math.abs(from[2]-17.911)<.12&&onTerrace(...from)){
       const [u,v]=local(north,...from);
@@ -391,11 +424,17 @@ export function makeSurface(c){
           const h=line+c.step*clamp(Math.round((prev-line)/c.step),0,c.n-2);
           return Math.abs(prev-h)<.25?h:null
        }
+       if(t.rounded&&v< -t.lip-t.run){
+          const d=Math.hypot(u,v+t.lip+t.run);
+          if(d<.46||d>1.62)continue;
+          const half=c.z+c.step*(clamp(Math.round((prev-c.z)/c.step-.5),0,c.n-2)+.5);
+          return Math.abs(prev-half)<.25?half:null
+       }
        if(Math.abs(u)>1.665||v>1.62||v< -(t.back-.45))continue;
        if(v>=-t.lip)return level?z:null;
        if(Math.abs(u)<.267&&v>-t.lip-t.run-.26)return null;
        const ratio=clamp((-v-t.lip)/t.run,0,1);
-       const line=c.z+c.step*(u<0?ratio/2:1-ratio/2);
+       const line=c.z+c.step*((t.rounded?u>0:u<0)?ratio/2:1-ratio/2);
        const base=clamp(Math.round((prev-line)/c.step),t.start||0,c.n-2);
        const h=line+c.step*base;
        return Math.abs(prev-h)<.25?h:null
@@ -412,6 +451,12 @@ export function makeSurface(c){
        if(Math.abs(u)<o.width/2+.16&&v>.73&&v<o.walk-.71)return z
     }
     const [u,v]=local(w,x,y),side=Math.abs(u);
+    if(w.courtWash&&v<.7&&side<6.11){
+       if(v>-.4)return side<.91?z:null;
+       if(v> -1.24)return side<5.68?z:null;
+       if(v> -5.66)return (side>.72&&side<1.65)||(side>2.89&&side<5.78&&v> -5.11)?z:null;
+       return side<2.64&&v> -8.25?z:null
+    }
     if(v<1.42&&((side<1&&v>-1.51)||(side>1.83&&side<3.04&&v>-1.48)||
        (side>1.73&&side<2.12&&v>-5.74)||(side>1.73&&side<3.16&&v<-2.21&&v>-5.74)))return z;
     for(const r of bays){

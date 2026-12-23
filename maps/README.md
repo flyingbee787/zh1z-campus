@@ -8,19 +8,19 @@
 
 | 分区下载 | 可编辑 / 参考对象 | 大小 | 编辑范围 |
 | --- | ---: | ---: | --- |
-| [艺体楼七楼](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-536e5891-v1/badminton.zip) | 9 / 4 | 0.57 MiB | 球场、球网、灯具、长窗、标识和长凳 |
-| [孔雀园](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-536e5891-v1/peacock.zip) | 14 / 21 | 1.60 MiB | 网舍、孔雀、绿植和周边弧形步道 |
-| [博物馆](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-536e5891-v1/museum.zip) | 16 / 94 | 2.07 MiB | 展厅、门窗、展板和告示牌 |
-| [创美园](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-536e5891-v1/garden.zip) | 12 / 12 | 2.97 MiB | 池塘、桥、亭和桌凳 |
-| [运动场](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-536e5891-v1/pitch.zip) | 3 / 2 | 0.18 MiB | 田径场、球门标线和东侧看台 |
-| [天文台](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-536e5891-v1/tower.zip) | 4 / 65 | 1.08 MiB | 钟盘、穹顶、楼梯和观景层 |
-| [厚德楼②观景露台](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-536e5891-v1/terrace.zip) | 4 / 207 | 2.34 MiB | 矮栏、护网、环椅和绿植 |
-| [图书馆](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-536e5891-v1/library.zip) | 3 / 129 | 4.68 MiB | 主体与连廊 |
-| [西门](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-536e5891-v1/west.zip) | 50 / 65 | 3.84 MiB | 门楼、车辆、停车位和街景 |
+| [艺体楼七楼](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-481ccbc5-v1/badminton.zip) | 9 / 4 | 0.57 MiB | 球场、球网、灯具、长窗、标识和长凳 |
+| [孔雀园](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-481ccbc5-v1/peacock.zip) | 14 / 21 | 1.60 MiB | 网舍、孔雀、绿植和周边弧形步道 |
+| [博物馆](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-481ccbc5-v1/museum.zip) | 16 / 94 | 2.07 MiB | 展厅、门窗、展板和告示牌 |
+| [创美园](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-481ccbc5-v1/garden.zip) | 12 / 55 | 3.37 MiB | 池塘、桥、亭和桌凳 |
+| [运动场](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-481ccbc5-v1/pitch.zip) | 3 / 2 | 0.18 MiB | 田径场、球门标线和东侧看台 |
+| [天文台](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-481ccbc5-v1/tower.zip) | 4 / 65 | 1.09 MiB | 钟盘、穹顶、楼梯和观景层 |
+| [厚德楼②观景露台](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-481ccbc5-v1/terrace.zip) | 4 / 207 | 2.34 MiB | 矮栏、护网、环椅和绿植 |
+| [图书馆](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-481ccbc5-v1/library.zip) | 3 / 129 | 4.68 MiB | 主体与连廊 |
+| [西门](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-481ccbc5-v1/west.zip) | 50 / 65 | 3.84 MiB | 门楼、车辆、停车位和街景 |
 
-[打包下载全部分区](https://github.com/revalue-o/zh1z-campus/archive/refs/tags/kits-536e5891-v1.zip) · [浏览标签中的文件](https://github.com/revalue-o/zh1z-campus/tree/kits-536e5891-v1) · [校验值](SHA256SUMS) · [交稿说明与模板](GUIDE.md)
+[打包下载全部分区](https://github.com/revalue-o/zh1z-campus/archive/refs/tags/kits-481ccbc5-v1.zip) · [浏览标签中的文件](https://github.com/revalue-o/zh1z-campus/tree/kits-481ccbc5-v1) · [校验值](SHA256SUMS) · [交稿说明与模板](GUIDE.md)
 
-首批分区来自 Web 母版 536e5891，模型摘要前缀 0d70c2d97a85e73c。包内 JSON 记录原始对象和校验信息，请保留原 ZIP。参考集合只为对齐，不包含完整周边环境。工程使用简化颜色预览，保留原位置和 UV。已有材质在合并时按名称复用母版对应材质。
+V2.11 分区来自 Web 母版 481ccbc5，模型摘要前缀 eb3d078dd2435dd2。包内 JSON 记录原始对象和校验信息，请保留原 ZIP。参考集合只为对齐，不包含完整周边环境。工程使用简化颜色预览，保留原位置和 UV。已有材质在合并时按名称复用母版对应材质。
 
 | 集合 | 用法 |
 | --- | --- |
@@ -28,6 +28,8 @@
 | 02 参考（锁定） | 只用于对齐 |
 | 03 新增 | 用 M 移入新物体，物体名与新材质名都以分区键加下划线开头，如 `garden_seat` |
 | 04 申请删除 | 移入想移除的原物体并说明原因。直接删除会导致校验失败 |
+
+已用[旧版分区包](https://github.com/revalue-o/zh1z-campus/tree/kits-536e5891-v1)开工的同学，请保留原包和版本号，交稿时注明基线。维护者需用对应版本的校验值核对原包，再检查与最新母版的冲突。
 
 ## 可选自检
 
@@ -63,7 +65,7 @@ python -X utf8 maps/zone.py make latest.blend output/new-kits --only garden
 用匹配的原始母版与已发布的 9 个 ZIP 所在目录执行下列测试，先显式设置 BLENDER。脚本在临时目录制造两份投稿，检查参考物、删除审批和重复合入冲突，再比对全校对象，原母版保持不变。
 
 ```powershell
-python -X utf8 maps/test_zones.py latest.blend output/kits-536e5891
+python -X utf8 maps/test_zones.py latest.blend output/kits-481ccbc5
 ```
 
 分区工程包含基于 [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 的校园地理数据，适用 ODbL 1.0。原创工具代码沿用仓库 MIT 许可。

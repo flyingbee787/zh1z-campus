@@ -11,6 +11,7 @@ export function phoneControls({canvas,start,jump,look,zoom,closeNav,stop}){
  <div id="touchBar">
   <button id="touchOnline" aria-label="在线玩家"><i></i></button>
   <button id="touchChat">${icon('M5 4h14a2 2 0 012 2v10a2 2 0 01-2 2h-7l-5 4v-4H5a2 2 0 01-2-2V6a2 2 0 012-2ZM8 9h8M8 13h5')}聊天</button>
+  <label id="touchWarp">${icon('M13 2 4 14h7l-1 8 10-12h-8z')}快速传送</label>
   <button id="touchNav">${icon('M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16')}导航</button>
   <button id="touchMore" aria-controls="touchMenu" aria-expanded="false">${icon('M4 6h16M4 12h16M4 18h16')}更多</button>
   <button id="touchReturn">返回漫游</button>
@@ -18,7 +19,7 @@ export function phoneControls({canvas,start,jump,look,zoom,closeNav,stop}){
  </div>
  <aside id="touchMenu" hidden>
    <div class="touchTitle"><strong>漫游设置</strong><button id="touchClose" aria-label="关闭设置">×</button></div>
-   <div id="touchChoices"><label>快速传送</label><label>选择楼梯</label></div>
+   <label id="touchChoices">选择楼梯</label>
    <div id="touchOptions">
     <button data-go="lookBtn" id="touchAvatar">${icon('M16 8a4 4 0 11-8 0 4 4 0 018 0ZM4 21a8 7 0 0116 0')}昵称与外观</button>
     <button data-go="turnCamera">${icon('M3 8l4-4M3 8l4 4M3 8h13a5 5 0 010 10H7')}转镜</button>
@@ -53,8 +54,8 @@ export function phoneControls({canvas,start,jump,look,zoom,closeNav,stop}){
     $('touchOnline').append($('liveCount'));
     $('touchChat').append($('unread'))
  }else for(const id of ['touchOnline','touchChat','touchAvatar'])$(id).hidden=true;
- const [warpLabel,stairLabel]=$('touchChoices').children;
- warpLabel.append($('warp'));stairLabel.append($('stairPick'));
+ $('touchWarp').append($('warp'));
+ $('touchChoices').append($('stairPick'));
  $('touchOptions').prepend($('perspective'),$('walkNight'),$('walkFloor'));
  if(live)$('touchAvatar').after($('nearbyLaughs'));
  $('touchPlace').append($('walkPanel'));
@@ -143,6 +144,7 @@ export function phoneControls({canvas,start,jump,look,zoom,closeNav,stop}){
  $('touchNav').onclick=()=>{const on=$('tourBox').hidden;close();if(on)$('openNav').click()};
  $('touchOnline').onclick=()=>{close();live.querySelector('[data-tab=people]').click()};
  shortcut('touchChat',()=>$('chatBtn').click());
+ $('warp').addEventListener('pointerdown',()=>close());
  shortcut('touchReturn',()=>$('whole').click());
  shortcut('touchLand',()=>$('fly').click());
  for(const b of menu.querySelectorAll('[data-go]')){

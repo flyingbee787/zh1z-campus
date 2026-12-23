@@ -135,6 +135,11 @@ export function resolveStarts(spec,points,cores,bays,entrances){
     position:[entry[0][0]+d.offset[0],entry[0][1]+d.offset[1],d.offset[2]],look:[...entry[1],5.01]});
  for(const [id,k] of Object.entries(spec.stairs)){
     const core=findCore(k),c=cores[core];
+    if(c.frontView){
+       const [position,look]=c.frontView;
+       put(id,{kind:'outside',label:c.name+' · 正门',position,look,dest:'b'+k});
+       continue
+    }
     put(id,{kind:'stair',core,label:c.name,position:walk.pt(c,-1,1.59),look:walk.pt(c,-1,-4.1,c.z+2.18)})
  }
  for(const {id,building,level,label} of spec.rooms){
