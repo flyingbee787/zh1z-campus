@@ -8,6 +8,12 @@
 
 <a href="docs/qq-group.jpg"><img src="docs/qq-group.jpg" alt="珠海一中建模交流群 QQ 群二维码，群号 1134964794" width="320"></a>
 
+## 一起建地图
+
+只想建模？从 [分区下载表](maps/README.md) 选一个地点，解压后用 Blender 4.5 LTS 打开。首批有艺体楼七楼、孔雀园、博物馆等 9 区。无需安装 Git 或启动游戏。
+
+先在 [Issues](https://github.com/revalue-o/zh1z-campus/issues) 或上方 QQ 群认领，完成后按[交稿说明](maps/GUIDE.md)提交局部工程、截图和改动清单。
+
 ## 第一次运行
 
 先安装 [Git](https://git-scm.com/)、[Node.js 22 或更新版本](https://nodejs.org/)（含 npm）和 [Python 3.10 或更新版本](https://www.python.org/downloads/)（含 pip 和 venv）。无需 Blender、单独的游戏客户端或服务器账号。
