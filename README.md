@@ -2,6 +2,12 @@
 
 用浏览器逛校园、换校服、找同学踢球。这是基于网页 V2.9.2 整理的协作版，包含 Three.js 前端、校园地图快照和 Python 本地联机房间。校园根据公开地理数据和照片推绘，室内布局和尺度包含估算。
 
+## 珠海一中建模交流群
+
+欢迎来聊校园建模、地图纠错和玩法开发。用 QQ 扫描下方二维码，或搜索群号 **`1134964794`** 加入。
+
+<a href="docs/qq-group.jpg"><img src="docs/qq-group.jpg" alt="珠海一中建模交流群 QQ 群二维码，群号 1134964794" width="320"></a>
+
 ## 第一次运行
 
 先安装 [Git](https://git-scm.com/)、[Node.js 22 或更新版本](https://nodejs.org/)（含 npm）和 [Python 3.10 或更新版本](https://www.python.org/downloads/)（含 pip 和 venv）。无需 Blender、单独的游戏客户端或服务器账号。
