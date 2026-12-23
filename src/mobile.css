@@ -1,0 +1,200 @@
+/* Keep all phone overrides scoped to the touch layout. */
+body.touchMode{
+ --leftEdge:max(14px,env(safe-area-inset-left));
+ --rightEdge:max(14px,env(safe-area-inset-right));
+ --topEdge:max(10px,env(safe-area-inset-top));
+ --bottomEdge:max(12px,env(safe-area-inset-bottom));
+ --stick:clamp(104px,32vh,150px);
+ --panelTop:calc(var(--topEdge) + 52px);
+ --panelMax:calc(100dvh - var(--panelTop) - var(--bottomEdge));
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+ -webkit-tap-highlight-color:transparent;overscroll-behavior:none
+}
+.touchMode :is(input,textarea,#messages,#messages *,a){
+ -webkit-user-select:text;user-select:text;-webkit-touch-callout:default
+}
+.touchMode :is(button,select){touch-action:manipulation}
+.touchMode #stage canvas,.touchMode #touchHud :is(#touchStick,#touchJump,#touchAltitude button){touch-action:none}
+.touchMode #touchHud [hidden],.touchMode:not(.flying) #touchHud,
+.touchMode.flying :is(#walkHeader,#walkExit,#pad,#tools,#head,#info,#flightBar,#labels,#meter,nav,#foot,#characterActions,.wHelp),
+.touchMode.flying #campusLive .bar,
+.touchMode.walking :is(#touchReturn,#touchLand,#touchAltitude),
+.touchMode.flying:not(.walking) #touchBar :is(#touchOnline,#touchChat,#touchNav,#touchMore),
+.touchMode.flying:not(.walking) :is(#touchJump,#laugh,#touchMenu,#touchLocation){display:none!important}
+.touchMode #touchBar{
+ display:flex;position:fixed;top:var(--topEdge);left:var(--leftEdge);z-index:8;
+ align-items:center;max-width:calc(100vw - var(--leftEdge) - var(--rightEdge));padding:3px;
+ border:1px solid #ffffff38;border-radius:16px;color:#fff;background:#0c2c38e8;
+ box-shadow:0 4px 14px #0b26352e
+}
+#touchBar button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;
+ height:36px;min-width:0;padding:0 12px;border-radius:12px}
+#touchBar button:active,#touchBar [aria-expanded=true]{background:#ffffff23}
+#touchBar button:hover{background:#ffffff23;color:#fff}
+#touchBar svg{width:17px;height:17px}
+#touchBar #touchOnline{background:#157366;color:#fff}
+#touchOnline i{width:7px;height:7px;border-radius:50%;background:#79f6bc}
+#touchOnline #liveCount{color:inherit;border:0;padding:0;font-size:13px}
+#touchBar #unread{color:#ffdd76}
+#touchBar #unread:empty{display:none}
+#touchBar #touchReturn{background:#157366}
+#touchStick,#touchJump,#touchAltitude{position:fixed;z-index:4;color:#fff}
+#touchStick{
+ left:calc(var(--leftEdge) + clamp(12px,3vw,38px));bottom:calc(var(--bottomEdge) + clamp(9px,4vh,29px));
+ width:var(--stick);height:var(--stick);display:grid;place-items:center;border-radius:50%;
+ background:radial-gradient(circle,#102d3d22 30%,#102d3d66 78%);border:2px solid #ffffff9e;
+ box-shadow:0 3px 13px #0a212a38,inset 0 0 0 4px #0b26302b
+}
+#touchStick>*{pointer-events:none}
+#touchStick .rim{position:absolute;inset:0}
+#touchStick .rim svg{width:19%;height:19%;position:absolute;top:0;left:40.5%;transform-origin:50% 263%;stroke-width:2.4}
+#touchStick .rim svg:nth-child(2){transform:rotate(90deg)}
+#touchStick .rim svg:nth-child(3){transform:rotate(180deg)}
+#touchStick .rim svg:nth-child(4){transform:rotate(270deg)}
+#touchStick span{display:none;position:absolute;top:-31px;font-size:11px;background:#0e3a45df;color:#ffe598;border-radius:12px;padding:3px 9px}
+.walking #touchStick.running span{display:block}
+#touchKnob{width:43%;height:43%;border-radius:50%;background:linear-gradient(150deg,#ffffffed,#dcece9db);
+ border:2px solid #fff;box-shadow:0 3px 9px #0b24335e;transition:transform .13s ease-out}
+#touchStick.pushed #touchKnob{transition:none}
+#touchStick.running #touchKnob{border-color:#ffed9c;background:#ffda64}
+#touchJump,#touchAltitude{
+ right:calc(var(--rightEdge) + clamp(20px,5vw,60px));bottom:calc(var(--bottomEdge) + clamp(24px,7vh,56px))
+}
+#touchJump{
+ width:clamp(74px,21vh,94px);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ padding:0;gap:1px;border:2px solid #fff1b5;border-radius:50%;font-size:14px;font-weight:700;
+ background:linear-gradient(155deg,#ffe68c,#ffcb44);color:#393113;
+ box-shadow:0 0 0 5px #172c3c4a,0 5px 18px #001d3444
+}
+#touchJump svg{width:30px;height:30px;stroke-width:2.3}
+#touchHud #laugh{
+ position:fixed;z-index:4;
+ right:calc(var(--rightEdge) + clamp(20px,5vw,60px) + clamp(67px,18vh,86px));
+ bottom:calc(var(--bottomEdge) + clamp(24px,7vh,56px) + clamp(57px,15vh,72px));
+ width:clamp(68px,18vh,84px);aspect-ratio:1;border-radius:50%;padding:0;display:flex;
+ flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#462408;
+ font-size:12px;font-weight:700;background:linear-gradient(155deg,#ffdc87,#ff9b3c);
+ border:2px solid #ffe6af;box-shadow:0 0 0 4px #172c3c4a,0 5px 18px #001d3444
+}
+#touchHud #laugh svg{width:46%;height:46%}
+#touchHud #laugh kbd{display:none}
+#touchHud #laugh[aria-pressed=true]{scale:.92;background:#ff9532;box-shadow:0 0 0 6px #fff0ad94}
+@media(orientation:portrait){
+ #touchHud #laugh{right:calc(var(--rightEdge) + 27px);bottom:calc(var(--bottomEdge) + 139px)}
+}
+@media(max-height:315px){#touchHud #laugh{width:59px}}
+#touchJump:active,#touchAltitude button:active{scale:.93;background:#f7bb23}
+#touchAltitude{display:grid;gap:12px}
+#touchAltitude button{width:56px;height:56px;border-radius:50%;background:#153644de;border:2px solid #fff9;font-size:17px}
+#touchAttribution{pointer-events:none;position:fixed;z-index:2;bottom:max(3px,env(safe-area-inset-bottom));left:50%;translate:-50% 0;
+ font-size:9px;white-space:nowrap;color:white;text-shadow:0 1px 3px #00121c,0 0 4px #00121c}
+#touchLocation{position:fixed;top:var(--panelTop);left:var(--leftEdge);z-index:3;pointer-events:none;
+ background:#102b39c9;color:white;border-radius:11px;max-width:70vw;font-size:12px;padding:6px 12px}
+body.touchMode.walking #campusLive{top:var(--panelTop);left:var(--leftEdge);z-index:7;display:block}
+body.touchMode.walking #campusLive #liveCard,
+body.touchMode.walking #tourBox,body.touchMode.flying #perfPanel,#touchMenu{
+ position:fixed;left:var(--leftEdge);top:var(--panelTop);bottom:auto;right:auto;
+ z-index:7;max-width:calc(100vw - var(--leftEdge) - var(--rightEdge));max-height:calc(100vh - 74px);
+ max-height:var(--panelMax);overflow:auto;overscroll-behavior:contain;touch-action:pan-y
+}
+body.touchMode.walking #campusLive #liveCard{width:330px}
+body.touchMode #campusLive #liveToast{margin-top:0}
+body.touchMode.walking #campusLive #liveCard:focus-within{
+ max-height:max(94px,calc(var(--panelMax) - var(--keyboard-height,0px)))
+}
+body.touchMode #campusLive input{font-size:16px}
+body.touchMode #campusLive #messages{height:min(41dvh,300px);min-height:40px}
+body.touchMode #campusLive #chatPin{font-size:12px;padding:0 8px;line-height:1.35}
+body.touchMode #campusLive #chatPin .notice{gap:6px;padding:5px 0}
+body.touchMode #campusLive #chat{gap:5px}
+body.touchMode #campusLive #liveCard.chatOpen .tabs{margin-bottom:6px}
+body.touchMode #campusLive #chat #emotes button{font-size:18px;padding:2px}
+body.touchMode #campusLive #messages p{padding:4px 7px}
+body.touchMode #campusLive #chat .hint{font-size:11px}
+body.touchMode.walking #campusLive.keyboard{z-index:14}
+body.touchMode #campusLive.keyboard #liveCard.chatOpen{
+ top:var(--visible-top);max-height:var(--visible-height);padding:5px 10px
+}
+body.touchMode #campusLive.keyboard #chat :is(#emotes,p.hint){display:none}
+body.touchMode #campusLive.keyboard #chatPin{display:none}
+body.touchMode #campusLive.keyboard.compact #liveCard.chatOpen .tabs{margin-bottom:2px;padding-bottom:2px}
+body.touchMode #campusLive.keyboard.tiny #liveCard.chatOpen .tabs{display:none}
+@media(orientation:landscape) and (max-height:370px){
+ body.touchMode #campusLive #liveCard.chatOpen{padding:5px 9px}
+ body.touchMode #campusLive #liveCard.chatOpen .tabs{padding-bottom:2px;margin-bottom:3px}
+ body.touchMode #campusLive #chat{gap:3px}
+ body.touchMode #campusLive #chatPin .notice{padding:3px 0}
+ body.touchMode #campusLive #chat p.hint{display:none}
+}
+#touchMenu{background:#fcfffe;box-shadow:0 7px 26px #03243538;padding:12px 14px;color:#163a41;border-radius:16px;width:368px}
+#touchMenu .touchTitle{display:flex;align-items:center;justify-content:space-between;font-size:16px}
+#touchMenu #touchClose{font-size:21px;padding:4px 9px}
+#touchChoices,#touchOptions{display:grid;gap:7px;margin:8px 0}
+#touchChoices{grid-template-columns:96px minmax(0,1fr)}
+#touchChoices label{font-size:11px;color:#426862;min-width:0}
+body.touchMode #touchChoices select,body.touchMode #touchMenu #bayChoice{
+ display:block;max-width:100%;width:100%;margin:3px 0 0;font-size:13px;background:#e2f3ee;color:#00594e;padding:8px 6px;border-radius:8px
+}
+#touchOptions{grid-template-columns:repeat(3,1fr)}
+body.touchMode #touchChoices #stairPick{font-size:12px}
+@media(max-width:370px){#touchChoices{grid-template-columns:1fr}}
+body.touchMode #touchMenu button:not(#touchClose),body.touchMode #touchMenu #walkPanel .wRow button{
+ color:#123e44;background:#edf4f4;font-size:12px;font-weight:600;padding:8px 5px;min-height:36px;
+ display:flex;align-items:center;justify-content:center;gap:5px;border-radius:9px
+}
+#touchOptions svg{width:16px;height:16px}
+body.touchMode #touchMenu #walkNight span{display:inline}
+body.touchMode.walking #touchMenu #walkPanel{position:static;display:block;translate:none;transform:none;box-shadow:none;
+ width:auto;padding:0;border:0;background:transparent;max-width:100%;margin:8px 0}
+#touchMenu #walkPanel .wRow{justify-content:flex-start;gap:6px}
+body.touchMode #touchMenu #walkPanel .wRow :is(#demoWalk,button.active){color:#fff;background:#087366}
+body.touchMode #touchMenu #walkPanel .wRow :is(#goUp,#goDown,#toRoom,#toWash,#bayChoice,#returnStair){display:flex}
+body.touchMode.outdoors #touchMenu #walkPanel .wRow :is(#goUp,#goDown,#toRoom,#toWash,#bayChoice,#returnStair){display:none}
+#touchMenu .wVertical{display:none}
+#touchInfo{font-size:12px;line-height:1.65;color:#50716e;margin:11px 0 6px}
+body.touchMode #touchMenu #credit{display:flex;position:static;justify-content:space-between;flex-wrap:wrap;gap:4px;
+ background:none;border:0;padding:0;box-shadow:none;font-size:10px;color:#26695e}
+body.touchMode #touchMenu #credit a{display:block;padding:4px 0}
+body.touchMode.walking #tourBox{width:320px}
+body.touchMode.walking #tourMap{display:block;height:clamp(96px,34vh,230px);width:auto}
+body.touchMode.walking #tourBox .tourLegend{display:flex}
+#rotateTip{position:fixed;inset:0;z-index:16;display:grid;place-items:center;
+ background:linear-gradient(#102f395e,#0a293ac7);text-align:center;color:white;backdrop-filter:blur(5px)}
+#rotateTip>div{width:min(84vw,330px);background:#0a2d3be8;border-radius:24px;padding:30px 18px;border:1px solid #ffffff30;
+ box-shadow:0 15px 50px #02122148}
+#rotateTip svg{display:block;width:64px;height:64px;margin:0 auto 20px;color:#ffda64}
+#rotateTip strong{font-size:20px}
+#rotateTip p{font-size:14px;line-height:1.8;color:#d3ebe9;margin:10px 0 22px}
+#rotateTip button{font-size:13px;border:1px solid #ffffff50;border-radius:22px;padding:9px 22px}
+@media(max-width:480px){
+ body.touchMode{--stick:116px;--leftEdge:max(9px,env(safe-area-inset-left));--rightEdge:max(9px,env(safe-area-inset-right))}
+ #touchBar button{padding:0 clamp(4px,2vw,9px);gap:4px;font-size:12px}
+ #touchBar #liveCount{font-size:12px}
+ #touchJump{width:79px;bottom:calc(var(--bottomEdge) + 40px)}
+ #touchStick{bottom:calc(var(--bottomEdge) + 22px)}
+}
+@media(max-width:360px){#touchBar button{padding:0 5px}#touchBar svg{width:14px}}
+@media(max-height:315px){body.touchMode{--stick:88px;--topEdge:5px;--bottomEdge:5px}#touchJump{width:64px}}
+@media(orientation:landscape){
+ body.touchMode.walking #tourBox:not([hidden]){display:grid;grid-template-columns:120px minmax(0,1fr);
+   grid-template-rows:auto auto auto auto auto auto 1fr;column-gap:13px;width:427px;padding:10px 14px}
+ body.touchMode.walking #tourBox .tourTitle{grid-column:1/-1}
+ body.touchMode.walking #tourMap{grid-column:1;grid-row:2/7;height:clamp(122px,47vh,190px);margin:4px auto;align-self:center}
+ body.touchMode.walking #tourBox .tourLegend{grid-column:1;grid-row:7;gap:4px;font-size:10px;margin:0}
+ body.touchMode.walking #tourBox :is(label,#targetList,#targetFloor,#navigate,#tourDistance,#tourNote){grid-column:2}
+ body.touchMode.walking #tourBox select{min-width:0}
+ body.touchMode #campusLive #liveCard{padding:9px 12px}
+ body.touchMode #campusLive .tabs{margin-bottom:6px;padding-bottom:5px}
+ body.touchMode #campusLive label{margin:5px 0}
+ body.touchMode #campusLive #dyes button{display:flex;flex-direction:column;padding:4px 0;gap:1px;align-items:center}
+ body.touchMode #campusLive #dyes{gap:5px}
+ body.touchMode #campusLive #dyes i{width:21px;height:21px}
+ body.touchMode #campusLive .bottom{margin-top:7px;padding-top:6px}
+ body.touchMode #campusLive .hint{margin:4px 0}
+ body.touchMode #rotateTip{display:none}
+}
+@media(orientation:landscape) and (max-height:435px){
+ body.touchMode #campusLive #look:not([hidden]){display:flex;flex-direction:column}
+ body.touchMode #campusLive #wardrobe{order:-1;margin-bottom:3px}
+ body.touchMode #campusLive #dyeLabel{margin-top:0}
+}

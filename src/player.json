@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "height": 1.34,
+  "radius": 0.255,
+  "stepUp": 0.32,
+  "stepDown": 0.34,
+  "airClearance": 0.045,
+  "headInset": 0.085,
+  "ceilingProbeInset": 0.16,
+  "gravity": 19,
+  "jumpSpeed": 7.75,
+  "landingTime": 0.16,
+  "walkSpeed": 3.55,
+  "runSpeed": 18,
+  "indoorWalk": 2.22,
+  "indoorRun": 8.4
+}

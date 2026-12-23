@@ -1,0 +1,34 @@
+#pitch{position:fixed;inset:0;z-index:4;pointer-events:none;font:600 13px/1.35 "Microsoft YaHei UI",sans-serif;color:white;user-select:none}
+#pitch [hidden],#pitch[hidden]{display:none!important}
+#pitchHint{position:absolute;translate:-50% -100%;display:flex;align-items:center;gap:9px;padding:8px 11px 8px 15px;border-radius:17px;background:#fffffff7;color:#13383e;filter:drop-shadow(0 3px 6px #00292e44);font-size:14px;white-space:nowrap;transform-origin:50% 100%;animation:pitchHint 4.6s ease both}
+#pitchHint:after{content:"";position:absolute;top:100%;left:50%;margin-left:-8px;border:8px solid transparent;border-top:10px solid #fffffff7}
+#pitchHint kbd{font:700 12px system-ui;color:#fff;background:#087064;border-radius:7px;padding:3px 8px;box-shadow:0 2px #044a43}
+.mouseLook #pitchHint,.touchMode #pitchHint{display:none}
+@keyframes pitchHint{0%{opacity:0;transform:translateY(9px) scale(.75)}7%{opacity:1;transform:translateY(-12px) scale(1.035)}12%,90%{opacity:1;transform:translateY(-10px) scale(1)}100%{opacity:0;transform:translateY(-20px)}}
+#match,#ballCall,#shootHelp{position:absolute;left:50%;translate:-50% 0;display:flex;align-items:center;white-space:nowrap;gap:12px;background:#0c2b36ed;border:1px solid #ffffff42;box-shadow:0 4px 18px #06232935;border-radius:16px;padding:8px 17px}
+#match{top:92px}
+#match span:first-child{color:#94e6ff}
+#match span:last-child{color:#ffcb8a}
+#match strong{font:700 21px/1 system-ui;font-variant-numeric:tabular-nums}
+#match i{width:4px;height:4px;border-radius:50%;background:#aac0c5;box-shadow:0 -6px #aac0c5;transform:translateY(3px)}
+#ballCall{top:146px;background:#ffdc70;color:#38260b;font-size:16px}
+#shootHelp{bottom:194px;border-radius:12px;padding:7px 14px 10px;overflow:hidden;font-size:12px}
+#ballInfo{color:#ffe67a}
+#powerBar{position:absolute;left:0;right:0;bottom:0;height:4px;background:#ffffff29}
+#powerBar i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#64ffbc,#ffdf5d,#ff734c);transform-origin:left;transform:scaleX(0)}
+#shoot{display:none}
+.mouseLook #match{top:16px}
+.mouseLook #ballCall{top:72px}
+.mouseLook #shootHelp{bottom:60px}
+.touchMode #match{left:auto;translate:none;top:var(--topEdge);right:var(--rightEdge);padding:8px 11px;gap:8px;font-size:11px}
+.touchMode #match strong{font-size:17px}
+.touchMode #ballCall{top:26%;font-size:13px}
+.touchMode #shootHelp{bottom:var(--bottomEdge);font-size:11px;gap:6px}
+.touchMode #shoot{display:flex;position:fixed;pointer-events:auto;touch-action:none;flex-direction:column;align-items:center;justify-content:center;gap:1px;right:calc(var(--rightEdge) + clamp(20px,5vw,60px));bottom:calc(var(--bottomEdge) + clamp(24px,7vh,56px) + clamp(92px,25vh,113px));width:clamp(70px,19vh,86px);aspect-ratio:1;border:2px solid #c4ffef;border-radius:50%;box-shadow:0 0 0 5px #172c3c4a,0 5px 18px #001d3444;background:#154246ed;color:white;font-size:14px}
+.touchMode #shoot svg{color:#093e38}
+.touchMode #shoot.ready{background:linear-gradient(150deg,#b2ffe8,#48d6bc);color:#073d3a}
+.touchMode #shoot.charging{background:#ffdc70;scale:.94}
+.touchMode:has(#pitch:not([hidden])) #touchHud #laugh{right:calc(var(--rightEdge) + clamp(20px,5vw,60px) + clamp(80px,22vh,103px))}
+@media(max-width:990px){body:not(.mouseLook):not(.touchMode) #match{top:148px}}
+@media(max-width:570px){.touchMode #match{top:calc(var(--topEdge) + 52px)}.touchMode #shootHelp{bottom:calc(var(--bottomEdge) + 12px);padding:5px 9px 8px}}
+@media(max-height:550px){body:not(.touchMode):not(.mouseLook) #shootHelp{bottom:140px}}

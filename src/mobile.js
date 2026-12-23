@@ -1,0 +1,196 @@
+// The phone layout reuses the existing actions and native selects. Keyboard and
+// mouse controls stay in viewer.js; axes are sampled by the same movement tick.
+const byId=id=>document.getElementById(id);
+const icon=path=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>`;
+export function phoneControls({canvas,start,jump,look,zoom,closeNav,stop}){
+ const body=document.body;
+ const axis={x:0,z:0,y:0,power:0};
+ const hud=document.createElement('div');
+ hud.id='touchHud';
+ hud.innerHTML=`
+ <div id="touchBar">
+  <button id="touchOnline" aria-label="在线玩家"><i></i></button>
+  <button id="touchChat">${icon('M5 4h14a2 2 0 012 2v10a2 2 0 01-2 2h-7l-5 4v-4H5a2 2 0 01-2-2V6a2 2 0 012-2ZM8 9h8M8 13h5')}聊天</button>
+  <button id="touchNav">${icon('M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16')}导航</button>
+  <button id="touchMore" aria-controls="touchMenu" aria-expanded="false">${icon('M4 6h16M4 12h16M4 18h16')}更多</button>
+  <button id="touchReturn">返回漫游</button>
+  <button id="touchLand">退出飞行</button>
+ </div>
+ <aside id="touchMenu" hidden>
+   <div class="touchTitle"><strong>漫游设置</strong><button id="touchClose" aria-label="关闭设置">×</button></div>
+   <div id="touchChoices"><label>快速传送</label><label>选择楼梯</label></div>
+   <div id="touchOptions">
+    <button data-go="lookBtn" id="touchAvatar">${icon('M16 8a4 4 0 11-8 0 4 4 0 018 0ZM4 21a8 7 0 0116 0')}昵称与外观</button>
+    <button data-go="turnCamera">${icon('M3 8l4-4M3 8l4 4M3 8h13a5 5 0 010 10H7')}转镜</button>
+    <button data-go="restart">${icon('M4 11a8 8 0 118 9M4 5v6h6')}回到起点</button>
+    <button data-go="walkReset">${icon('M3 11l9-8 9 8M5 10v11h14V10M10 21v-7h4v7')}返回入口</button>
+    <button data-go="toFly">${icon('M3 10L21 3l-7 18-3-8zM11 13L21 3')}自由飞行</button>
+    <button data-go="meter">${icon('M3 18a10 10 0 1118 0M12 15l4-6M10 18h4')}性能</button>
+   </div>
+   <div id="touchPlace"></div>
+   <div id="touchInfo">轻推慢走，推到底奔跑。滑动空白区域转向，双指缩放视角。</div>
+ </aside>
+ <div id="touchLocation" hidden></div>
+ <div id="touchStick" role="group" aria-label="移动摇杆">
+   <div class="rim">${icon('M8 14l4-4 4 4')}${icon('M8 14l4-4 4 4')}${icon('M8 14l4-4 4 4')}${icon('M8 14l4-4 4 4')}</div>
+   <div id="touchKnob"></div><span>奔跑</span>
+ </div>
+ <button id="touchJump" aria-label="跳跃">${icon('M12 18V4m-7 7 7-7 7 7M6 21h12')}跳跃</button>
+ <div id="touchAltitude"><button aria-label="上升">升</button><button aria-label="下降">降</button></div>
+ <span id="touchAttribution">© OpenStreetMap contributors · ODbL</span>
+ <div id="rotateTip" hidden>
+   <div>${icon('M5 7h14a1 1 0 011 1v8a1 1 0 01-1 1H5a1 1 0 01-1-1V8a1 1 0 011-1ZM17 11v2M3 5a10 10 0 0114-2l-3 .6M21 19a10 10 0 01-14 2l3-.6')}
+   <strong>横屏体验校园漫游</strong>
+   <p>请将手机横过来<br>左手控制移动，右手转向和跳跃</p>
+   <button id="keepPortrait">继续竖屏游玩</button></div>
+ </div>`;
+ body.append(hud);
+ body.classList.add('touchMode');
+ const $=byId,stick=$('touchStick'),knob=$('touchKnob'),menu=$('touchMenu'),tip=$('rotateTip');
+ const live=$('campusLive');
+ hud.append($('laugh'));
+ if(live){
+    $('touchOnline').append($('liveCount'));
+    $('touchChat').append($('unread'))
+ }else for(const id of ['touchOnline','touchChat','touchAvatar'])$(id).hidden=true;
+ const [warpLabel,stairLabel]=$('touchChoices').children;
+ warpLabel.append($('warp'));stairLabel.append($('stairPick'));
+ $('touchOptions').prepend($('perspective'),$('walkNight'),$('walkFloor'));
+ if(live)$('touchAvatar').after($('nearbyLaughs'));
+ $('touchPlace').append($('walkPanel'));
+ menu.append($('credit'));
+ $('tourNote').textContent='选好目的地后开始导航，推动摇杆可接管移动';
+ let finger=null,lift=null,cx,cy,radius,pinching=false;
+ const points=new Map();
+ function center(){
+    finger=null;axis.x=axis.z=axis.power=0;
+    knob.style.transform='';stick.classList.remove('pushed','running')
+ }
+ function reset(){
+    center();lift=null;axis.y=0;points.clear();pinching=false
+ }
+ function steer(e){
+    if(e.pointerId!==finger)return;
+    const dx=e.clientX-cx,dy=e.clientY-cy,length=Math.hypot(dx,dy);
+    const amount=Math.min(1,length/radius),power=Math.max(0,(amount-.11)/.89);
+    const x=dx/(length||1),z=dy/(length||1);
+    axis.x=power?x:0;axis.z=power?z:0;axis.power=power;
+    knob.style.transform='translate('+x*radius*amount+'px,'+z*radius*amount+'px)';
+    stick.classList.toggle('running',power>=.8);
+    if(power)start()
+ }
+ stick.onpointerdown=e=>{
+    e.preventDefault();if(finger!==null)return;
+    const r=stick.getBoundingClientRect();
+    cx=r.left+r.width/2;cy=r.top+r.height/2;radius=r.width*.345;
+    finger=e.pointerId;stick.setPointerCapture(finger);
+    stick.classList.add('pushed');steer(e)
+ };
+ stick.onpointermove=steer;
+ stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{if(e.pointerId===finger)center()};
+ $('touchJump').onpointerdown=e=>{e.preventDefault();jump()};
+ $('touchJump').onclick=e=>{if(!e.detail)jump()};
+ Array.from($('touchAltitude').children).forEach((b,i)=>{
+    b.onpointerdown=e=>{
+       e.preventDefault();if(lift!==null)return;
+       lift=e.pointerId;b.setPointerCapture(lift);axis.y=i?-1:1;start()
+    };
+    b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{if(lift===e.pointerId){lift=null;axis.y=0}}
+ });
+ // Track canvas touches separately from the stick, jump and menu pointers.
+ const distance=()=>{
+    const [a,b]=points.values();return Math.hypot(a.x-b.x,a.y-b.y)
+ };
+ function down(e){
+    if(e.pointerType!=='touch'||!body.classList.contains('flying'))return false;
+    e.preventDefault();
+    if(points.size<2){
+       canvas.setPointerCapture(e.pointerId);
+       points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+       pinching=points.size===2
+    }
+    return true
+ }
+ function move(e){
+    const p=points.get(e.pointerId);if(!p)return false;
+    const span=pinching?distance():0;
+    const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+    if(pinching){
+       const next=distance();
+       if(next>12&&span>12)zoom(Math.log(span/next))
+    }else if(dx||dy)look(dx,dy);
+    return true
+ }
+ function release(e){if(points.delete(e.pointerId))pinching=false}
+ for(const k of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(k,release);
+ function more(on){
+    menu.hidden=!on;$('touchMore').setAttribute('aria-expanded',String(on));
+    if(on){
+       menu.querySelector('[data-go=walkReset]').lastChild.textContent=$('walkReset').textContent;
+       menu.scrollTop=0;reset()
+    }
+ }
+ function close(keepMeter=false){
+    more(false);closeNav();
+    if(!keepMeter&&!$('perfPanel').hidden)$('hideMeter').click();
+    if(live&&!$('liveCard').hidden)$('closeLive').click()
+ }
+ function shortcut(id,run){
+    $(id).onclick=()=>{close();run()}
+ }
+ $('touchClose').onclick=()=>more(false);
+ $('touchMore').onclick=()=>{const on=menu.hidden;close();more(on)};
+ $('touchNav').onclick=()=>{const on=$('tourBox').hidden;close();if(on)$('openNav').click()};
+ $('touchOnline').onclick=()=>{close();live.querySelector('[data-tab=people]').click()};
+ shortcut('touchChat',()=>$('chatBtn').click());
+ shortcut('touchReturn',()=>$('whole').click());
+ shortcut('touchLand',()=>$('fly').click());
+ for(const b of menu.querySelectorAll('[data-go]')){
+    b.onclick=()=>{close();$(b.dataset.go).click()}
+ }
+ menu.addEventListener('change',()=>more(false));
+ menu.addEventListener('click',e=>{
+    if(e.target.closest('#walkPanel button,#walkFloor,#walkNight'))more(false)
+ });
+ document.addEventListener('pointerdown',e=>{
+    if(!e.target.closest('#touchMenu,#touchBar,#tourBox,#campusLive,#perfPanel'))close(true)
+ });
+ document.addEventListener('contextmenu',e=>{
+    if(!e.target.closest('input,textarea,#messages,a'))e.preventDefault()
+ });
+ let locationTimer,lastLocation;
+ function announce(text){
+    if(!text||text===lastLocation)return;
+    lastLocation=text;
+    $('touchLocation').textContent=text;$('touchLocation').hidden=false;
+    clearTimeout(locationTimer);
+    locationTimer=setTimeout(()=>$('touchLocation').hidden=true,2200)
+ }
+ const portrait=matchMedia('(orientation: portrait)');
+ tip.hidden=!portrait.matches||!body.classList.contains('flying');
+ $('keepPortrait').onclick=()=>{tip.hidden=true};
+ const orient=()=>{tip.hidden=true;reset();stop()};
+ if(portrait.addEventListener)portrait.addEventListener('change',orient);
+ else portrait.addListener(orient);
+ if(live&&window.visualViewport){
+    const fitKeyboard=()=>{
+       const viewport=window.visualViewport;
+       const keyboard=Math.max(0,innerHeight-viewport.height);
+       const log=$('messages'),atEnd=log.scrollHeight-log.scrollTop-log.clientHeight<12;
+       live.style.setProperty('--keyboard-height',keyboard+'px');
+       live.classList.toggle('keyboard',keyboard>90||viewport.height<250);
+       live.classList.toggle('compact',viewport.height<205);
+       live.classList.toggle('tiny',viewport.height<158);
+       live.style.setProperty('--visible-top',viewport.offsetTop+4+'px');
+       live.style.setProperty('--visible-height',Math.max(94,viewport.height-8)+'px');
+       if(atEnd&&log.clientHeight)log.scrollTop=log.scrollHeight;
+       if(live.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'){
+          document.activeElement.scrollIntoView({block:'nearest'})
+       }
+    };
+    window.visualViewport.addEventListener('resize',fitKeyboard);
+    window.visualViewport.addEventListener('scroll',fitKeyboard)
+ }
+ window.addEventListener('pagehide',reset);
+ return {axis,reset,center,down,move,announce,close}
+}

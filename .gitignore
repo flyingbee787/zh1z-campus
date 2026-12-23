@@ -1,0 +1,15 @@
+/output/
+/local/
+/.venv/
+node_modules/
+__pycache__/
+*.pyc
+*.blend*
+*.glb
+*.gz
+*.mp3
+*.jpg
+*.log
+*.sqlite*
+.env*
+.DS_Store

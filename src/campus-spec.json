@@ -1,0 +1,306 @@
+{
+  "version": 1,
+  "id": "zhyz-meihua",
+  "geometry": "campus.glb",
+  "killY": -6,
+  "defaultSpawn": "gate",
+  "quick": [
+    "gate",
+    "plaza",
+    "field",
+    "dorm",
+    "atrium",
+    "east"
+  ],
+  "outdoor": [
+    {
+      "id": "arts",
+      "label": "艺体楼",
+      "look": [10, -86.37, 1.82],
+      "target": {"place": "田径场"}
+    },
+    {
+      "id": "east",
+      "label": "东门",
+      "north": [
+        42,
+        1.8,
+        2.15
+      ],
+      "target": {
+        "place": "疯狂水世界"
+      }
+    },
+    {
+      "id": "market",
+      "label": "疯狂水世界",
+      "north": [
+        41.4,
+        12.61,
+        1.42
+      ],
+      "target": {
+        "place": "瓶装水货架"
+      }
+    },
+    {
+      "id": "water",
+      "label": "瓶装水货架",
+      "north": [
+        40.2,
+        8.38,
+        1.31
+      ],
+      "target": {
+        "place": "超市收银台"
+      }
+    },
+    {
+      "id": "parking",
+      "label": "厚德楼停车区",
+      "north": [
+        -37.5,
+        12,
+        1.7
+      ],
+      "target": {
+        "place": "架空车位"
+      }
+    },
+    {
+      "id": "gate",
+      "label": "南门",
+      "look": [
+        -89.14,
+        -216,
+        2.21
+      ],
+      "target": {
+        "place": "胜券广场"
+      }
+    },
+    {
+      "id": "plaza",
+      "label": "胜券广场",
+      "look": [
+        -94,
+        -160,
+        4.36
+      ],
+      "target": {
+        "building": 940
+      }
+    },
+    {
+      "id": "palms",
+      "label": "双塔棕榈道",
+      "look": [
+        -92,
+        -225,
+        9
+      ],
+      "target": {
+        "place": "格致楼双塔"
+      }
+    },
+    {
+      "id": "waters",
+      "label": "四水归堂",
+      "look": [
+        -29,
+        -160,
+        1.03
+      ],
+      "target": {
+        "place": "胜券广场"
+      }
+    },
+    {
+      "id": "garden",
+      "label": "创美园",
+      "look": [
+        -103,
+        21,
+        1.85
+      ],
+      "target": {
+        "place": "宿舍区球场"
+      }
+    },
+    {
+      "id": "field",
+      "label": "田径场",
+      "look": [
+        46,
+        -143,
+        3.5
+      ],
+      "target": {
+        "place": "篮球棚"
+      }
+    },
+    {
+      "id": "basketball",
+      "label": "篮球棚",
+      "look": [
+        149,
+        -278,
+        4.9
+      ],
+      "target": {
+        "place": "排球场"
+      }
+    },
+    {
+      "id": "volley",
+      "label": "排球场",
+      "look": [
+        127,
+        -240,
+        2.25
+      ],
+      "target": {
+        "place": "篮球棚"
+      }
+    },
+    {
+      "id": "court",
+      "label": "宿舍区球场",
+      "look": [
+        -117,
+        52,
+        3.35
+      ],
+      "target": {
+        "building": 206
+      }
+    },
+    {
+      "id": "circle",
+      "label": "转盘",
+      "north": [
+        0,
+        20,
+        7.5
+      ],
+      "target": {
+        "place": "三拱内院"
+      }
+    },
+    {
+      "id": "atrium",
+      "label": "三拱内院",
+      "north": [
+        0,
+        72,
+        7.2
+      ],
+      "target": {
+        "building": 28
+      }
+    },
+    {
+      "id": "library",
+      "label": "图书馆前",
+      "north": [
+        -16,
+        55.24,
+        5.12
+      ],
+      "target": {
+        "building": 28
+      }
+    },
+    {
+      "id": "ramp",
+      "label": "体育馆西坡道",
+      "north": [
+        -28,
+        97.78,
+        5.41
+      ],
+      "target": {
+        "building": 17
+      }
+    },
+    {
+      "id": "gym",
+      "label": "体育馆台阶",
+      "north": [
+        1,
+        115,
+        10.1
+      ],
+      "target": {
+        "building": 17
+      }
+    },
+    {
+      "id": "west",
+      "label": "西门",
+      "look": [
+        -94,
+        -160,
+        3.7
+      ],
+      "target": {
+        "place": "胜券广场"
+      }
+    },
+    {
+      "id": "towers",
+      "label": "格致楼双塔",
+      "look": [
+        -92,
+        -217,
+        9.25
+      ],
+      "target": {
+        "building": 69
+      }
+    }
+  ],
+  "dorm": {
+    "id": "dorm",
+    "building": 206,
+    "label": "至明楼门前",
+    "short": "宿舍区",
+    "offset": [
+      10.8,
+      0,
+      0.1
+    ]
+  },
+  "stairs": {
+    "school": 41,
+    "clock": 940,
+    "dining": 35,
+    "canteen": 3467367
+  },
+  "rooms": [
+    {
+      "id": "classroom",
+      "building": 27,
+      "level": 3,
+      "label": "厚德楼① · 教室"
+    },
+    {
+      "id": "office",
+      "building": 41,
+      "level": 1,
+      "label": "立德楼② · 办公室"
+    },
+    {
+      "id": "office3",
+      "building": 40,
+      "level": 1,
+      "label": "立德楼③ · 办公室"
+    },
+    {
+      "id": "northOffice",
+      "building": 27,
+      "level": 1,
+      "label": "厚德楼① · 办公室"
+    }
+  ]
+}
