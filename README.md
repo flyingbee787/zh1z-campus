@@ -10,6 +10,8 @@
 
 <a href="docs/qq-group.jpg"><img src="docs/qq-group.jpg" alt="珠海一中建模交流群 QQ 群二维码，群号 1134964794" width="320"></a>
 
+
+# 以下为100%AI生成，如果要协作建议进群直接群内沟通
 ## 一起建地图
 
 只想建模？从 [分区下载表](maps/README.md) 选一个地点，解压后用 Blender 4.5 LTS 打开。首批有艺体楼七楼、孔雀园、博物馆等 9 区。无需安装 Git 或启动游戏。
