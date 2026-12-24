@@ -19,7 +19,7 @@ function makeRooms(){
     for(let j=Math.max(0,Y-radius);j<=Math.min(h-1,Y+radius);j++)
       for(let i=Math.max(0,X-radius);i<=Math.min(w-1,X+radius);i++){
          const dx=(i+.5)*.25-200-x,dy=(j+.5)*.25-244-y;
-         const u=c*dx+s*dy,v=-s*dx+c*dy;
+         const u=(r.reverseU?-1:1)*(c*dx+s*dy),v=-s*dx+c*dy;
          if(Math.abs(u)>=half||Math.abs(v)>=depth)continue;
          const n=2*((level*h+j)*w+i);
          data[n]=code;

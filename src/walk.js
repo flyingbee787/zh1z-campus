@@ -5,12 +5,14 @@ import {rooms} from './campus-data.js';
 export const {gym_runs,cores,washes,aisles,lanes,entrances}=layout;
 export const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 export function pt(c,u,v,z=c.z){
+ // Reflected wings keep their existing local furniture and stair coordinates.
+ if(c.reverseU)u=-u;
  const a=c.a,C=Math.cos(a),S=Math.sin(a);
  return [c.x+C*u-S*v,c.y+S*u+C*v,z]
 }
 export function local(c,x,y){
  const C=Math.cos(c.a),S=Math.sin(c.a),dx=x-c.x,dy=y-c.y;
- return [dx*C+dy*S,dy*C-dx*S]
+ return [(c.reverseU?-1:1)*(dx*C+dy*S),dy*C-dx*S]
 }
 // Enter along the landing, climb the inner flight against the back
 // wall, turn at half height, then return on the gallery side.
@@ -32,7 +34,7 @@ export function nearest(p,a,b){
  const d=b.map((v,i)=>v-a[i]);
  return lerp(a,b,clamp(d.reduce((t,v,i)=>t+v*(p[i]-a[i]),0)/Math.max(.00001,d.reduce((t,v)=>t+v*v,0)),0,1))
 }
-const pc=(r)=>({x:r.entry[0],y:r.entry[1],a:r.a});
+const pc=(r)=>({x:r.entry[0],y:r.entry[1],a:r.a,reverseU:r.reverseU});
 // Each wing has one or more gallery axes. Join them at the measured model corners.
 export function linksToRoom(c,r){
  if(c.dorm){

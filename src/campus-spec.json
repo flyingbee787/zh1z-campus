@@ -297,6 +297,12 @@
       "label": "立德楼③ · 办公室"
     },
     {
+      "id": "adminOffice",
+      "building": 69,
+      "level": 2,
+      "label": "格致楼① · 二楼办公室"
+    },
+    {
       "id": "northOffice",
       "building": 27,
       "level": 1,

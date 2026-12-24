@@ -1331,12 +1331,40 @@ async function start(){
  if(extra)selectWalk(walk.cores.findIndex(c=>c.k===extra));
  if(document.body.dataset.start==='galleries'||location.hash==='#galleries'){
    selectWalk(walk.cores.findIndex(c=>c.k===62),2);
-   walkPosition([-70.87,-95.96,7.82]);
-   fly.lookAt(point([-77.12,-96.12,9.35]));
+   walkPosition([-70.87,-106.39,7.82]);
+   fly.lookAt(point([-77.12,-106.53,9.35]));
    dest.value='b63';destinationOptions();toLevel.value='2';destinationOptions(false);toPlace.value='';
    visit.place='沿连廊可到尚德楼③';walkHud();redraw()
  }
  const revision=location.hash.slice(1)||document.body.dataset.start;
+ const fieldViews=new Map([
+    ['fieldStage',[[13,-204,.26],[-7,-203,3.35],'田径场 · 主席台']],
+    ['judgeStand',[[6,-234,.2],[-4,-242,2.7],'田径场 · 裁判台']],
+    ['jet5',[[22,-121,.2],[11.5,-115,4.02],'田径场 · 歼-5 展区']],
+    ['flagDeck',[[44,-126,.26],[44,-108,7],'田径场 · 升旗台']]
+ ]);
+ if(fieldViews.has(revision)){
+    registerStart(revision,()=>{
+       startAt(...fieldViews.get(revision),starts.get('field').dest);
+       if(!player.first)player.toggleView();
+       redraw()
+    });
+    teleport(revision);return
+ }
+ if(['lectureNorth','lectureSouth','lectureBridge'].includes(revision)){
+    registerStart(revision,()=>{
+       const north=revision==='lectureNorth',bridge=revision==='lectureBridge';
+       const y=north?-118.8:-203.6,x=north?-38.24:-39.13;
+       selectWalk(north?9:13,bridge?1:0);
+       if(!player.first)player.toggleView();
+       if(!bridge)contextFor(null);
+       walkPosition(bridge?[-40.75,-191.7,4.07]:[x+11.85,y-2.55,1.76]);
+       fly.lookAt(point(bridge?[-40.75,-214,4.85]:[x+1,y,2.16]));
+       visit.place=bridge?'南阶梯教室 · 二层连廊':north?'北阶梯教室':'南阶梯教室';
+       walkHud();redraw()
+    });
+    teleport(revision);return
+ }
  if(revision==='diningGate'||revision==='diningGallery'){
     registerStart(revision,()=>{
        const gallery=revision==='diningGallery';

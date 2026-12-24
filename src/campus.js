@@ -26,7 +26,7 @@ const N=(u,v,h)=>[-94+.92*u-.392*v,182+.392*u+.92*v,h];
 const roomTitle=r=>r?.dorm?'寝室':r?.kind==='office'?'办公室':'教室';
 function roomView(k,floor){
  const r=rooms.find(r=>r.block===k&&r.floor===floor);
- const [x,y,z]=r.centre,p=(u,v,h)=>walk.pt({x,y,a:r.a},u,v,z+h);
+ const [x,y,z]=r.centre,p=(u,v,h)=>walk.pt({x,y,a:r.a,reverseU:r.reverseU},u,v,z+h);
  return r.kind==='office'?[p(3.43,-4.28,1.88),p(-.56,.4,1.02)]:
         [p(3.46,-1.63,1.71),p(-2.71,.12,1.36)]
 }
@@ -50,7 +50,7 @@ const landings=[
  [N(-47.15,19.86,11.77),N(-26,19.74,11.16)],
  [N(-40.49,20.96,11.75),N(-40.49,13,11.35)],
  roomView(27,3),
- [[-149.84,-59.36,5.66],[-113.9,-58.87,5.43]],
+ [[-149.84,-69.37,5.66],[-113.9,-68.93,5.43]],
  [N(8.34,46.66,12.36),N(-4.06,19.93,10.48)],
  [[-78.8,47.62,9.03],[-124.36,51.2,8.74]],
  [[-97,-53,32],[-38,-13,10]], [[-82,-1,101],[-37,95,2]],
@@ -147,7 +147,9 @@ export function resolveStarts(spec,points,cores,bays,entrances){
     const room=bays.find(r=>r.block===building&&r.floor===level);
     if(!room||!room.aim)throw Error('Missing starting room '+id);
     const [x,y,z]=room.centre,office=room.kind==='office';
-    put(id,{kind:'room',label,core,level,position:walk.pt({x,y,z,a:room.a},office?0:1.13,office?-1.05:0),look:room.aim})
+    // Office centres now hold back-to-back cabinets. Start in the left aisle.
+    const u=office?-.25*room.width+.074:1.13;
+    put(id,{kind:'room',label,core,level,position:walk.pt({x,y,z,a:room.a,reverseU:room.reverseU},u,0),look:room.aim})
  }
  for(const id of [...spec.quick,spec.defaultSpawn])if(!starts.has(id))throw Error('Unknown start '+id);
  return starts
