@@ -1,0 +1,61 @@
+name: Sync upstream main
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      UPSTREAM_URL: https://github.com/revalue-o/zh1z-campus.git
+    steps:
+      - name: Check out fork main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Merge upstream main without overwriting fork changes
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Fetch only main history, avoiding unrelated branches and map tags.
+          if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+            git fetch --no-tags --unshallow origin '+refs/heads/main:refs/remotes/origin/main'
+          else
+            git fetch --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
+          fi
+          git checkout --detach refs/remotes/origin/main
+
+          git remote add upstream "$UPSTREAM_URL"
+          # Upstream is public; do not send the fork's token to it.
+          git -c http.https://github.com/.extraheader= fetch --no-tags upstream \
+            '+refs/heads/main:refs/remotes/upstream/main'
+
+          if git merge-base --is-ancestor refs/remotes/upstream/main HEAD; then
+            echo 'Fork main already contains upstream main.'
+            if [ "${GITHUB_EVENT_NAME:-}" = workflow_dispatch ]; then
+              git push --dry-run origin HEAD:refs/heads/main
+            fi
+            exit 0
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git merge --no-edit refs/remotes/upstream/main; then
+            echo '::error::Merge conflict: fork main was not changed. Resolve the conflict manually.'
+            exit 1
+          fi
+          # A normal push refuses concurrent non-fast-forward updates.
+          git push origin HEAD:refs/heads/main
