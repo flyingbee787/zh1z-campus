@@ -1,4 +1,4 @@
-"""Exercise split and legacy appearance messages on a private room."""
+"""Exercise character, outfit, and legacy appearance messages on a private room."""
 import asyncio
 import json
 import os
@@ -30,20 +30,35 @@ async def check():
             assert (await read(old))[3] == "uniform-v1"
             await read(old)
             await new.send(server.encode("join", "newer", 6))
-            assert (await read(new))[4] == "outfit-v2"
+            features = await read(new)
+            assert features[4] == "outfit-v2" and "characters-v1" in features[5:]
             assert await read(old) == await read(new)
-            for sender, look, color, kits in [
-                (new, ("newer", 6, 9), 6, {"1": 8, "2": 9}),
-                (old, ("older", 9), 6, {"1": 9, "2": 9}),
-                (new, ("newer", 2, 9), 2, {"1": 9, "2": 9}),
-                (new, ("newer", 2, 0), 2, {"1": 9}),
+            for sender, look, colors, kits, characters in [
+                (new, ("newer", 6, 9), (0, 6), {"1": 8, "2": 9}, {}),
+                (old, ("older", 9), (0, 6), {"1": 9, "2": 9}, {}),
+                (new, ("newer", 2, 9), (0, 2), {"1": 9, "2": 9}, {}),
+                (new, ("newer", 2, 0), (0, 2), {"1": 9}, {}),
+                (new, ("newer", 2, 0, "niulai"), (0, 2), {"1": 9}, {"2": "niulai"}),
+                (old, ("older", 1), (1, 2), {}, {"2": "niulai"}),
+                (new, ("newer", 4, 8), (1, 4), {"2": 8}, {"2": "niulai"}),
+                (new, ("newer", 1, 8, "niulai"), (1, 1), {"2": 8}, {"2": "niulai"}),
+                (new, ("newer", 4, 8, "frog"), (1, 4), {"2": 8}, {}),
             ]:
                 await asyncio.sleep(.18)
                 await sender.send(server.encode("look", *look))
                 packet = await read(old)
                 assert packet == await read(new)
-                assert packet == ["list", [[1, "older", 0], [2, "newer", color]], server.LIMIT, kits]
-    print("PASS: 24 combinations, validation, legacy and current clients")
+                expected = ["list", [[1, "older", colors[0]], [2, "newer", colors[1]]], server.LIMIT]
+                if kits or characters:
+                    expected.append(kits)
+                if characters:
+                    expected.append(characters)
+                assert packet == expected
+            await asyncio.sleep(.18)
+            await new.send(server.encode("look", "newer", 4, 8, "unregistered"))
+            await asyncio.wait_for(new.wait_closed(), 3)
+            assert new.close_code == 1008
+    print("PASS: character switching and validation, 24 outfits, legacy clients")
 
 
 if __name__ == "__main__":

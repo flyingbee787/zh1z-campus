@@ -280,5 +280,6 @@ export function createFrog(compact=false){
     });
     dress?.(outfit)
  }
- return {root,pose,light,tint}
+ const crown=compact?null:add(torso,new T.Group(),'Crown',0,.979,.062);
+ return {root,pose,light,tint,crown}
 }

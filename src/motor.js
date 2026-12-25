@@ -5,7 +5,7 @@ export function createMotor(world,config){
  const state={};
  const c=config;
  function reset(){
-    Object.assign(state,{vy:0,air:false,riding:false,lift:0,landing:0,floor:position.y,dx:0,dz:0})
+    Object.assign(state,{vy:0,air:false,riding:false,flightSpeed:0,lift:0,landing:0,floor:position.y,dx:0,dz:0})
  }
  function jump(){
     if(state.air)return false;
@@ -43,7 +43,7 @@ export function createMotor(world,config){
  }
  function ride(on){
     state.riding=on;state.air=true;state.landing=0;
-    state.lift=on ? .35 : 0;state.dx=state.dz=state.vy=0
+    state.lift=on ? .35 : 0;state.flightSpeed=state.dx=state.dz=state.vy=0
  }
  function fly(v,dt){
     const m=state,p=position;
@@ -73,7 +73,15 @@ export function createMotor(world,config){
     return p
  }
  function step(velocity,dt){
-    if(state.riding)return fly(velocity,dt);
+    if(state.riding){
+       if(dt<=0)return position;
+       // Use the same tick for distance and elapsed time. Measure after sliding
+       // so pushing against a wall doesn't keep the boost camera engaged.
+       const {x,z}=position;
+       fly(velocity,dt);
+       state.flightSpeed=Math.hypot(position.x-x,position.z-z)/dt;
+       return position
+    }
     if(!state.air||velocity.x||velocity.z){
        state.dx=velocity.x;state.dz=velocity.z
     }

@@ -1,0 +1,7 @@
+{
+  "default": "frog",
+  "choices": {
+    "frog": { "label": "奶蛙", "icon": "🐸" },
+    "niulai": { "label": "牛来", "icon": "🐮", "defaultColor": 1 }
+  }
+}

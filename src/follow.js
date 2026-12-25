@@ -36,7 +36,8 @@ export function thirdPerson(scene,{world,actor,motor}){
     }
     if(lit!==night){lit=night;actor.light(night)}
     const vx=p.x-last.x,vz=p.z-last.z,length=Math.hypot(vx,vz);
-    const speed=length/dt;
+    // There can be extra redraws between motor ticks, e.g. for other players.
+    const speed=m.riding?m.flightSpeed:length/dt;
     const moving=length>.00001;
     if(kick&&!laughing)yaw=focus.rotation.y+Math.PI;
     else if(moving)yaw=Math.atan2(vx,vz);
@@ -141,7 +142,8 @@ export function thirdPerson(scene,{world,actor,motor}){
     root.visible=!closeView;
     shadow.visible=shadow.visible&&!closeView;
     const targetFov=first?eyeFov:58+(ride?ride.speed*10:0)+near*18+indoorMix*6*(1-near);
-    const fov=spawn||changed?targetFov:T.MathUtils.lerp(camera.fov,targetFov,1-Math.exp(-dt*13));
+    const fovRate=ride&&!first&&!near?18:13;
+    const fov=spawn||changed?targetFov:T.MathUtils.lerp(camera.fov,targetFov,1-Math.exp(-dt*fovRate));
     const finalFov=Math.abs(targetFov-fov)<.05?targetFov:fov;
     if(camera.fov!==finalFov||camera.aspect!==aspect){
        camera.aspect=aspect;camera.fov=finalFov;camera.updateProjectionMatrix()
@@ -152,7 +154,7 @@ export function thirdPerson(scene,{world,actor,motor}){
     easing=arm!==span||camera.fov!==targetFov||indoorMix!==targetMix||shoulder!==desiredSide;
     return camera
  }
- return {world,motor,reset,jump:motor.jump,view,m,root,camera,tint:actor.tint,
+ return {world,motor,reset,jump:motor.jump,view,m,root,camera,setAppearance:actor.setAppearance,
     get first(){return first},
     get cameraMoving(){return easing},
     toggleView(){
