@@ -1,6 +1,5 @@
 import * as T from 'three';
-import {createFrog} from './frog.js';
-import {isUniformTexture} from './uniform.js';
+import {characterId,characterOptions,createAvatar,defaultCharacter,disposeAppearance} from './characters.js';
 import {colors,kits,reactions,hex,panel} from './live-panel.js';
 import {football} from './football.js';
 import {kickMotion} from './kick-pose.js';
@@ -29,12 +28,12 @@ function badge(){
  }}
 }
 
-export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
+export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionCharacter){
  let field,crowd;
  const box=panel(),$=id=>document.getElementById(id);
  const card=$('liveCard'),people=new Map(),muted=new Set(),characters=new Map();
  const nearby=nearbyLaughs($('nearbyLaughs'),refresh);
- let capacity=null,poseFlags=false,uniforms=false,splitLook=false;
+ let capacity=null,poseFlags=false,uniforms=false,splitLook=false,characterLook=false;
  const frustum=new T.Frustum(),projection=new T.Matrix4(),bounds=new T.Sphere();
  function inView(point,here){
     const d=point.distanceTo(here);
@@ -54,13 +53,27 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
  // Pre-2.8.3 saves used colour slots 8 and 9 for yellow players in uniform.
  const legacyKit=saved.color && kits.has(saved.color)?saved.color:0;
  let kit=kits.has(saved.kit)?saved.kit:legacyKit||(preview&&saved.color==null?8:0);
- let color=Number.isInteger(saved.color)&&colors[saved.color]?saved.color:kit?0:random(colors.length);
- function applyLook(actor,index,uniform){
-    actor.tint(colors[index][1],kits.get(uniform)[1])
+ let character=characterId(saved.character);
+ const validColor=value=>Number.isInteger(value)&&!!colors[value];
+ // Keep the original palette slot for existing saves. Characters with a
+ // signature colour remember their own dye.
+ const dyeSlot=id=>characterOptions.get(id).defaultColor==null?'shared':id;
+ const dyes={};
+ for(const key of characterOptions.keys()){
+    const slot=dyeSlot(key);
+    if(validColor(saved.dyes?.[slot]))dyes[slot]=saved.dyes[slot]
+ }
+ const colorFor=id=>dyes[dyeSlot(id)]??characterOptions.get(id).defaultColor??(kit?0:random(colors.length));
+ let color=validColor(saved.color)?saved.color:colorFor(character);
+ function applyLook(actor,character,index,uniform){
+    actor.setAppearance(character,colors[index][1],kits.get(uniform)[1])
  }
  let enabled=!preview&&saved.enabled!==false,ws,id=0,retry=0,attempts=0,unread=0,last='',lastAt=0,toastTimer,editTimer;
- let active='look',localTint=-1,localKit=-1,paused=false;
- function save(){try{localStorage.setItem(storageKey,JSON.stringify({name,color,kit,enabled}))}catch{}}
+ let active='look',localCharacter,localTint=-1,localKit=-1,paused=false;
+ function save(){
+    dyes[dyeSlot(character)]=color;
+    try{localStorage.setItem(storageKey,JSON.stringify({name,color,kit,character,enabled,dyes}))}catch{}
+ }
  function status(s){
     $('liveCount').textContent=id?people.size+' 在线':s;
     $('roomState').textContent=id?'本地房间 · '+people.size+(capacity?' / '+capacity:' 在线'):s;
@@ -70,9 +83,11 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
  }
  function look(){
     save();
+    setActionCharacter(character);
     $('liveName').textContent=name;
     if(document.activeElement!==$('nick'))$('nick').value=name;
     $('lookBtn').querySelector('i').style.background=hex(color);
+    for(const b of $('characterChoices').children)b.setAttribute('aria-pressed',String(b.dataset.character===character));
     Array.from($('dyes').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===color)));
     for(const b of $('kits').children)b.setAttribute('aria-pressed',String(Number(b.value)===kit));
     refresh()
@@ -102,12 +117,22 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
     return false
  }
  function sendLook(){
-    if(splitLook)send('look',name,color,kit);
+    if(characterLook)send('look',name,color,kit,character);
+    else if(splitLook)send('look',name,color,kit);
     else send('look',name,uniforms&&kit?kit:color)
  }
  function edit(){
     look();clearTimeout(editTimer);
     editTimer=setTimeout(()=>{editTimer=null;if(id)sendLook()},210)
+ }
+ for(const [key,{label,icon}] of characterOptions){
+    const b=document.createElement('button'),symbol=document.createElement('span');
+    b.type='button';b.dataset.character=key;
+    b.setAttribute('aria-label',label);
+    symbol.setAttribute('aria-hidden','true');symbol.textContent=icon;
+    b.append(symbol,label);
+    b.onclick=()=>{if(key!==character){character=key;color=colorFor(key);edit()}};
+    $('characterChoices').append(b)
  }
  colors.forEach(([label],i)=>{
     const b=document.createElement('button'),dot=document.createElement('i');
@@ -170,11 +195,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
  function remove(key){
     const o=characters.get(key);if(!o)return;
     scene.remove(o.group);
-    o.group.traverse(c=>{
-       if(c.isMesh)c.geometry.dispose();
-       if(c.material){if(!isUniformTexture(c.material.map))c.material.map?.dispose();c.material.dispose()}
-       c.skeleton?.dispose()
-    });
+    disposeAppearance(o.group);
     characters.delete(key)
  }
  function clear(){
@@ -214,7 +235,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
        if(soundChanged)nearby.mix(people,muted,id,here?getPlayer():null,performance.now());
        if(dirty)refresh();return
     }
-    const [op,a,b,c,d,sport]=JSON.parse(data);
+    const [op,a,b,c,d,...features]=JSON.parse(data);
     if(op==='fieldExit'){field?.clear();refresh();return}
     if(op==='ballEvent'){field?.event(a,b,c);return}
     if(op==='strike'){
@@ -227,12 +248,13 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
     }
     if(op==='miss'){field?.miss();return}
     if(op==='self'){
-       if(sport==='football-v1'&&document.body.dataset.sport){
+       if(features.includes('football-v1')&&document.body.dataset.sport){
           field??=football(scene,getPlayer,send,refresh,canvas);
           send('football')
        }
-       id=a;poseFlags=b==='pose-v2';uniforms=c==='uniform-v1';splitLook=d==='outfit-v2';attempts=0;
-       if(uniforms&&kit&&!editTimer)sendLook();
+       id=a;poseFlags=b==='pose-v2';uniforms=c==='uniform-v1';splitLook=d==='outfit-v2';
+       characterLook=features.includes('characters-v1');attempts=0;
+       if(!editTimer&&((uniforms&&kit)||(characterLook&&character!==defaultCharacter)))sendLook();
        return
     }
     if(op==='list'){
@@ -241,7 +263,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
        for(const key of people.keys())if(!present.has(key)){people.delete(key);muted.delete(key);remove(key)}
        for(const [key,n,k] of a){
           const p=people.get(key)||{};
-          p.name=n;p.color=k;p.kit=kits.has(c?.[key])?c[key]:0;people.set(key,p);
+          p.name=n;p.color=k;p.kit=kits.has(c?.[key])?c[key]:0;p.character=characterId(d?.[key]);people.set(key,p);
           if(key===id&&n!==name&&!editTimer){
              name=n;hint('昵称重复，已分配 '+n,true);look()
           }
@@ -307,6 +329,8 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
  function sendPose(){
     if(!id||!walking()||Date.now()-lastAt<60)return;
     const {root,m,laughSince}=getPlayer();
+    // Let the room receive a pending character change before its voice flag.
+    if(laughSince!=null&&editTimer&&characterLook&&people.get(id)?.character!==character)return;
     const flags=poseFlags&&laughSince!=null?2:(m.air?1:0)|(field?.charging()?4:0);
     const pose=[...root.position.toArray().map(x=>Math.round(x*50)),Math.round(T.MathUtils.euclideanModulo(root.rotation.y+Math.PI,Math.PI*2)*1000-Math.PI*1000),flags];
     const key=pose.join(',');
@@ -319,6 +343,13 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
     }
  }
  let then=0;
+ draw.applyLocalLook=()=>{
+    const player=getPlayer();
+    if(player&&(localCharacter!==character||localTint!==color||localKit!==kit)){
+       applyLook(player,character,color,kit);
+       localCharacter=character;localTint=color;localKit=kit
+    }
+ };
  draw.sendPose=sendPose;
  draw.cancelKick=()=>field?.cancel();
  draw.kickPose=()=>field?.pose();
@@ -326,9 +357,6 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
  return draw;
  function draw(night){
     const player=getPlayer(),now=performance.now(),dt=Math.min(.12,(now-then)/1000);then=now;
-    if(player&&(localTint!==color||localKit!==kit)){
-       localTint=color;localKit=kit;applyLook(player,color,kit)
-    }
     const here=walking()?player.root.position:null;
     nearby.mix(people,muted,id,here?player:null,now);
     field?.draw(here,now,dt,night);
@@ -382,7 +410,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
        }
        if(!o){
           created++;
-          const group=new T.Group(),actor=createFrog(true),label=badge();
+          const group=new T.Group(),actor=createAvatar(true,p.character),label=badge();
           group.add(actor.root,label.sprite);scene.add(group);
           group.position.copy(p.target);group.rotation.y=p.yaw;
           o={group,actor,label,phase:0,pace:0,detailed};characters.set(key,o)
@@ -393,7 +421,9 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
        }
        group.visible=true;
        o.lastDraw=now;
-       if(o.color!==p.color||o.kit!==p.kit){applyLook(actor,p.color,p.kit);o.color=p.color;o.kit=p.kit}
+       if(o.character!==p.character||o.color!==p.color||o.kit!==p.kit){
+          applyLook(actor,p.character,p.color,p.kit);o.character=p.character;o.color=p.color;o.kit=p.kit
+       }
        if(o.night!==night){actor.light(night);o.night=night}
        const distance=p.target.distanceTo(here);
        const dest=p.target.clone();
@@ -416,7 +446,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
        const laughing=p.laughSince&&!muted.has(key);
        actor.pose(o.phase,laughing?0:o.pace,0,p.air,0,0,0,laughing?(now-p.laughSince)/1000:-1,p.stroke);
        if(laughing||p.stroke||d>.009||Math.abs(angle)>.015||o.pace>.04)refresh();
-       const emoji=laughing?'😂':now<p.until?p.emoji:'';
+       const emoji=laughing?(p.character==='niulai'?'📣':'😂'):now<p.until?p.emoji:'';
        const tag=p.name+'/'+p.color+emoji;
        if(tag!==o.tag){label.draw(p.name,p.color,emoji);o.tag=tag}
        label.sprite.visible=distance<36;

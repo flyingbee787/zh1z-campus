@@ -10,7 +10,17 @@ const shirtY=y=>20+(.8-y)*1000;
 const armY=t=>780-190*t;
 const legY=y=>1000-y*540;
 const legX=t=>8+1008*t;
-function atlas(style){
+export function uniformUV(angle,y){
+ return [.5+angle/PI*496/1024,1-shirtY(y)/1024]
+}
+export function sleeveUV(side,t){
+ return [.002+side*.305,1-armY(t)/1024]
+}
+export function trouserUV(turn,y){
+ return [.31*legX(turn)/1024,1-legY(y)/1024]
+}
+
+export function uniformTexture(style){
  if(fabric.has(style))return fabric.get(style);
  const polo=style==='polo';
  const canvas=document.createElement('canvas');canvas.width=canvas.height=1024;
@@ -116,8 +126,8 @@ export function isUniformTexture(map){
 // Follow the existing pear profile, including the forward offset of the belly.
 // Body, edging, folded collar and lapels are drawn in one extra draw call.
 const patterns=new Map();
-function cut(style,compact,section){
- const key=style+compact;
+export function cutShirt(style,compact,section,pattern){
+ const key=pattern+'/'+style+compact;
  if(patterns.has(key))return patterns.get(key).clone();
  const polo=style==='polo',verts=[],rgb=[],uv=[],faces=[];
  const columns=compact?28:88;
@@ -133,7 +143,7 @@ function cut(style,compact,section){
        const k=verts.length/3;
        verts.push(...point(a,y,d));
        rgb.push(c.r,c.g,c.b);
-       uv.push(...(paint?[.5+a/PI*496/1024,1-shirtY(y)/1024]:[.5,.008]));
+       uv.push(...(paint?uniformUV(a,y):[.5,.008]));
        if(i<n&&j+1<rows.length)faces.push(k,k+1,k+n+1,k+1,k+n+2,k+n+1)
     }
  }
@@ -188,10 +198,10 @@ export function tailor(torso,root,skin,compact,section){
        const t=Math.floor(i/n)/rows;
        if(arm){
           const side=Math.acos(T.MathUtils.clamp(sign*sin(i%n*2*PI/n),-1,1))/PI;
-          uv.setXY(i,.002+side*.305,1-armY(t)/1024)
+          uv.setXY(i,...sleeveUV(side,t))
        }else{
           const turn=i%n/(n-1);
-          uv.setXY(i,.31*legX(sign>0?turn:1-turn)/1024,1-legY(position.getY(i))/1024)
+          uv.setXY(i,...trouserUV(sign>0?turn:1-turn,position.getY(i)))
        }
     }
     mesh.geometry.setAttribute('uv',uv);
@@ -203,12 +213,12 @@ export function tailor(torso,root,skin,compact,section){
  g.setAttribute('uv',bodyUV);
  return style=>{
     for(const mesh of garments.values())mesh.visible=false;
-    const texture=style?atlas(style):null;
+    const texture=style?uniformTexture(style):null;
     if(!!skin.map!==!!texture)skin.needsUpdate=true;
     skin.map=texture;
     if(!style)return;
     if(!garments.has(style)){
-       const piece=new T.Mesh(cut(style,compact,section),skin);
+       const piece=new T.Mesh(cutShirt(style,compact,section,'frog'),skin);
        piece.name='Uniform-'+style;torso.add(piece);garments.set(style,piece)
     }
     garments.get(style).visible=true;

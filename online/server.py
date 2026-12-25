@@ -17,6 +17,9 @@ from websockets.exceptions import ConnectionClosed
 PORT = int(os.getenv("CAMPUS_PORT", "18785"))
 ORIGINS = os.environ["CAMPUS_ORIGINS"].split()
 LIMIT = 256
+CHARACTER_CONFIG = json.loads((Path(__file__).resolve().parents[1] / "src/characters.json").read_text(encoding="utf-8"))
+DEFAULT_CHARACTER = CHARACTER_CONFIG["default"]
+CHARACTERS = frozenset(CHARACTER_CONFIG["choices"])
 pitch = None
 if os.environ.get("CAMPUS_FOOTBALL") == "1":
     from football import Pitch, STEP
@@ -81,6 +84,7 @@ class Player:
     pose_flags: bool = False
     football: bool = False
     kicked: float = -1
+    character: str = DEFAULT_CHARACTER
 
 
 def encode(*items):
@@ -102,7 +106,13 @@ def roster():
     # Older pages index an eight-colour palette. Keep their roster valid.
     outfits = {p.uid: p.kit for p in players.values() if p.kit}
     rows = [[p.uid, p.name, p.color] for p in players.values()]
-    emit(encode("list", rows, LIMIT, outfits) if outfits else encode("list", rows, LIMIT))
+    characters = {p.uid: p.character for p in players.values() if p.character != DEFAULT_CHARACTER}
+    packet = ["list", rows, LIMIT]
+    if outfits or characters:
+        packet.append(outfits)
+    if characters:
+        packet.append(characters)
+    emit(encode(*packet))
 
 
 def sync_positions(seen, last):
@@ -252,7 +262,7 @@ async def handle(ws):
         uid = next(i for i in range(1, LIMIT+1) if i not in used)
         p = players[ws] = Player(uid, name, color, addr, kit=kit)
         features = ["football-v1"] if pitch else []
-        emit(encode("self", uid, "pose-v2", "uniform-v1", "outfit-v2", *features), [ws])
+        emit(encode("self", uid, "pose-v2", "uniform-v1", "outfit-v2", *features, "characters-v1"), [ws])
         roster()
         tokens, stamp = 36, time.monotonic()
         p.received = stamp
@@ -278,12 +288,16 @@ async def handle(ws):
                     emit(encode("miss"), [ws])
                     if pitch.nearby(p):
                         emit(pitch.snapshot(), [ws])
-            elif op == "look" and len(args) in (2, 3):
+            elif op == "look" and len(args) in (2, 3, 4):
                 if now - p.edited < .15:
                     emit(encode("slow"), [ws])
                     roster()
                     continue
-                p.name, p.color, p.kit = appearance(*args, me=p)
+                character = args[3] if len(args) == 4 else p.character
+                if not isinstance(character, str) or character not in CHARACTERS:
+                    raise ValueError()
+                p.name, p.color, p.kit = appearance(*args[:3], me=p)
+                p.character = character
                 p.edited = now
                 roster()
             elif op == "say" and len(args) == 2 and args[0] in ("all", "near") and isinstance(args[1], str):

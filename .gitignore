@@ -1,5 +1,6 @@
 /output/
 /local/
+/local_assets/
 /.venv/
 node_modules/
 __pycache__/
