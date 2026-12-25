@@ -8,10 +8,13 @@ const ways=JSON.parse(read('site.json')).ways;
 const bend=JSON.parse(read('ground.json')).theaterBend;
 if(bend)ways[19].points.splice(-8,4,...bend);
 const plan={walls:Object.values(ways).filter(v=>v.tags.building).map(v=>v.points),roads:[18,19,20,23,190,193,216,226,231,70].map(k=>ways[k].points)};
+// Embed only the optional local voice clip. No requests to a third-party host.
+const voiceFile=path.join(__dirname,'../local_assets/niulai/mama.mp3');
+const voice=fs.existsSync(voiceFile)?fs.readFileSync(voiceFile,'base64'):'';
 const js=esbuild.buildSync({
  entryPoints:[path.join(__dirname,'viewer.js')],nodePaths:[path.join(__dirname,'../work/node_modules')],
  bundle:true,minify:true,write:false,charset:'utf8',legalComments:'inline',
- define:{campusPlan:JSON.stringify(plan),border:JSON.stringify(JSON.parse(read('site.json')).ways['34'].points)}
+ define:{niulaiVoice:JSON.stringify(voice),campusPlan:JSON.stringify(plan),border:JSON.stringify(JSON.parse(read('site.json')).ways['34'].points)}
 }).outputFiles[0].text;
 const spec=JSON.parse(read('campus-spec.json'));
 const model=fs.readFileSync(path.join(__dirname,'../output',spec.geometry));

@@ -81,7 +81,7 @@ body.touchMode{
  border:2px solid #ffe6af;box-shadow:0 0 0 4px #172c3c4a,0 5px 18px #001d3444
 }
 #touchHud #laugh svg{width:46%;height:46%}
-#touchHud #laugh kbd{display:none}
+#touchHud #laugh kbd,#touchHud #laugh.call .holdHint{display:none}
 #touchHud #laugh[aria-pressed=true]{scale:.92;background:#ff9532;box-shadow:0 0 0 6px #fff0ad94}
 @media(orientation:portrait){
  #touchHud #laugh{right:calc(var(--rightEdge) + 27px);bottom:calc(var(--bottomEdge) + 139px)}
@@ -198,7 +198,7 @@ body.touchMode.walking #tourBox .tourLegend{display:flex}
 @media(orientation:landscape) and (max-height:435px){
  body.touchMode #campusLive #look:not([hidden]){display:flex;flex-direction:column}
  body.touchMode #campusLive #wardrobe{order:-1;margin-bottom:3px}
- body.touchMode #campusLive #dyeLabel{margin-top:0}
+ body.touchMode #campusLive #characterLabel{margin-top:0}
 }
 
 /* Broom occupies the third action slot. Keep the vertical controls under

@@ -45,11 +45,15 @@ export function panel(){
  #campusLive input{flex:1;user-select:text}
  #campusLive label{font-weight:600;display:block;margin:12px 0 7px}
  #campusLive .hint{font-size:12px;color:#527077;margin:7px 0}
+ #campusLive #characterChoices{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+ #campusLive #characterChoices button{display:flex;align-items:center;justify-content:center;gap:4px;padding:7px 2px;border:1px solid #dae8e6;white-space:nowrap}
+ #campusLive #characterChoices span{font-size:18px;line-height:1}
+ #campusLive #characterChoices [aria-pressed=true]:after{content:"✓";color:#00745f}
  #campusLive #dyes{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
  #campusLive #kits{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
  #campusLive :is(#dyes,#kits) button{display:grid;justify-items:center;gap:4px;border:1px solid #dae8e6;font-size:12px;padding:7px 2px}
  #campusLive #dyes i{width:25px;height:25px}
- #campusLive :is(#dyes,#kits) [aria-pressed=true]{background:#e0f5ef;border-color:#008471;color:#00574f;font-weight:bold}
+ #campusLive :is(#characterChoices,#dyes,#kits) [aria-pressed=true]{background:#e0f5ef;border-color:#008471;color:#00574f;font-weight:bold}
  #campusLive #dyes [aria-pressed=true] i:after{content:"✓";font-size:17px;color:#143944}
  #campusLive #kits button{display:flex;align-items:center;justify-content:center;gap:3px;min-height:38px;white-space:nowrap}
  #campusLive #kits i{width:19px;height:19px}
@@ -80,30 +84,31 @@ export function panel(){
  @media(min-width:971px) and (min-height:601px){body:not(.touchMode) #liveCard.chatOpen{max-height:calc(100dvh - 200px)}}
  @media(max-width:970px){body:has(#tourBox:not([hidden])) #campusLive{display:none}}
  </style>
- <div class="bar"><button id="lookBtn" title="修改昵称、颜色和校服"><i></i><b id="liveName"></b><span id="liveCount">连接中</span><span>⌄</span></button><button id="renameBtn" aria-label="改名">改名</button>
+ <div class="bar"><button id="lookBtn" title="切换角色和修改外观"><i></i><b id="liveName"></b><span id="liveCount">连接中</span><span>⌄</span></button><button id="renameBtn" aria-label="改名">改名</button>
  <button id="chatBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 18H4V5h16v13h-8l-5 4zM8 10h8M8 14h5"/></svg>聊天<b id="unread"></b></button>
- <button type="button" id="nearbyLaughs" role="switch" aria-checked="true">附近笑声</button></div>
+ <button type="button" id="nearbyLaughs" role="switch" aria-checked="true">附近音效</button></div>
  <div id="liveToast" hidden></div>
  <section id="liveCard" hidden>
- <div class="row tabs"><button data-tab="look">我的奶娃</button><button data-tab="chat">聊天</button><button data-tab="people">在线</button><button id="closeLive" aria-label="关闭联机面板">✕</button></div>
+ <div class="row tabs"><button data-tab="look">我的角色</button><button data-tab="chat">聊天</button><button data-tab="people">在线</button><button id="closeLive" aria-label="关闭联机面板">✕</button></div>
  <div id="look">
  <form id="rename"><label for="nick">昵称</label><div class="row"><input id="nick" maxlength="14" autocomplete="off" aria-describedby="nickHelp" enterkeyhint="done" required><button class="primary">保存昵称</button></div></form>
  <div class="hint" id="nickHelp" role="status">可用中文、字母、数字和下划线，最多 14 个字</div>
  <div id="wardrobe">
- <label id="dyeLabel">奶娃颜色</label><div id="dyes" role="group" aria-labelledby="dyeLabel"></div>
+ <label id="characterLabel">角色</label><div id="characterChoices" role="group" aria-labelledby="characterLabel"></div>
+ <label id="dyeLabel">颜色</label><div id="dyes" role="group" aria-labelledby="dyeLabel"></div>
  <label id="kitLabel">校服</label><div id="kits" role="group" aria-labelledby="kitLabel"></div>
  </div>
  <div class="row bottom"><span id="roomState"></span><button id="mode" class="primary">切到单机</button></div></div>
  <div id="chat" hidden>
  <aside id="chatPin" aria-label="置顶公告">
    <div class="notice">${pinLabel}<span>本地试玩房间 · 再开一个标签页就能测试联机。</span></div>
-   <div class="notice">${pinLabel}<span>按住 E 试播示例音效，靠近足球按住 Q 蓄力。</span></div>
+   <div class="notice">${pinLabel}<span>按住 E 让奶蛙大笑或让牛来喊妈妈，靠近足球按住 Q 蓄力。</span></div>
  </aside>
  <div id="messages" role="log" aria-label="聊天记录" tabindex="0"></div>
  <div class="row" id="emotes"></div>
  <form id="sendChat"><div class="row"><select id="scope" aria-label="聊天范围"><option value="near">附近</option><option value="all">全服</option></select><input id="words" placeholder="说点什么…" maxlength="80" autocomplete="off" aria-label="聊天内容" required><button class="primary">发送</button></div></form>
  <p class="hint">附近范围 30 米 · 消息公开，请勿发送个人信息</p><div class="hint" id="chatNote"></div></div>
- <div id="people" hidden><div id="roster"></div><div class="hint">屏蔽后将隐藏对方的消息和表情，并静音对方的笑声。</div></div>
+ <div id="people" hidden><div id="roster"></div><div class="hint">屏蔽后将隐藏对方的消息和表情，并静音对方的角色音效。</div></div>
  </section>`;
  document.body.append(box);
  return box

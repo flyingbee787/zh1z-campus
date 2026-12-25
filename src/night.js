@@ -13,7 +13,8 @@ function makeRooms(){
     if(plan.state[key]==null)throw Error('Night plan out of date: '+key);
     const half=r.width/2,depth=r.depth/2+.135,level=r.floor-1;
     const radius=Math.ceil(4*Math.hypot(half,depth));
-    const code=1+plan.state[key],m=r.width*.5-1.01;
+    const study=r.kind==='classroom'&&[65,41,40,63].includes(r.block);
+    const code=1+(plan.state[key]||(study?2:0)),m=r.width*.5-1.01;
     const shadeBoxes=r.blocks?.map(([l,b,t,h])=>[l-m,b+r.depth*.5,t-m,h+r.depth*.5]);
     const X=Math.floor((x+200)*4),Y=Math.floor((y+244)*4);
     for(let j=Math.max(0,Y-radius);j<=Math.min(h-1,Y+radius);j++)

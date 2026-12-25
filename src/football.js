@@ -132,7 +132,7 @@ export function football(scene,getPlayer,send,refresh,canvas){
  function begin(source){
     if(charge||!eligible())return;
     if(!near){announce('靠近足球再踢');return}
-    if(getPlayer().laughSince!=null){announce('先松开大笑键');return}
+    if(getPlayer().laughSince!=null){announce('请先结束角色动作');return}
     charge={at:performance.now(),source,ball:near};
     motion.begin(charge.at);
     button.classList.add('charging');refresh()

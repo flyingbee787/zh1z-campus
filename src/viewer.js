@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {thirdPerson} from './follow.js';
 import {createMotor} from './motor.js';
-import {createFrog} from './frog.js';
+import {createAvatar} from './characters.js';
 import {startLive} from './live.js';
 import {loadPublicMap} from './map-cache.js';
 import {campusName,mapLabels,girlsNorth,girlsSouth,girlsWing} from './campus-names.js';
@@ -163,6 +163,7 @@ function redraw(moving=false){
  motionSettings(moving);
  illuminate?.(night,section);
  sky.visible=camera===fly;scene.fog=sky.visible?mist:null;
+ drawLive?.applyLocalLook();
  if(visit)player.world.setTrees(trees);
  const kick=visit&&!player.m.riding&&drawLive?.kickPose();
  const lens=visit?player.view(visit,fly,night,player.laughSince,drawLive?.onPitch(),kick):camera;
@@ -900,7 +901,7 @@ function selectWalk(i=3,level=0){
  stairPick.value=String(i);stairPick.blur();
  if(!player){
    const world=surfaces(visibleSet.geometry,mapSpec.killY);
-   player=thirdPerson(scene,{world,actor:createFrog(),motor:createMotor(world,playerConfig)})
+   player=thirdPerson(scene,{world,actor:createAvatar(),motor:createMotor(world,playerConfig)})
  }
  player.reset();
  const core=walk.cores[i];
@@ -1034,7 +1035,7 @@ function toggleBroom(){
 }
 el('broom').onclick=()=>{el('broom').blur();toggleBroom()};
 const laughter=laughControl(
- ()=>!!visit&&!player.m.air&&!document.hidden&&!el('cover')&&!el('rotateTip')?.matches(':not([hidden])'),
+ ()=>!!visit&&!player.m.riding&&!player.m.air&&!document.hidden&&!el('cover')&&!el('rotateTip')?.matches(':not([hidden])'),
  on=>{
     if(!player)return;
     if(on){
@@ -1598,7 +1599,7 @@ async function start(){
  }
  el('cover').remove()
  if(document.body.dataset.live==='preview'||(document.body.dataset.live==='2'&&/^https?:$/.test(location.protocol))){
-    drawLive=startLive(scene,()=>!!visit,()=>player,scheduleView,halt,canvas)
+    drawLive=startLive(scene,()=>!!visit,()=>player,scheduleView,halt,canvas,laughter.setCharacter)
  }
  if(matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){
     mobile=phoneControls({

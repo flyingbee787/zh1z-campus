@@ -1,4 +1,6 @@
-// A short synthesized sound for testing timing and distance without private audio.
+import {prepareCall} from './niulai-call.js';
+
+// The frog keeps the original synthesized sound.
 function sample(ctx){
  const rate=ctx.sampleRate, notes=[396,325,358,289,0];
  const clip=ctx.createBuffer(1,Math.round(rate*notes.length*.21),rate);
@@ -13,20 +15,22 @@ function sample(ctx){
  return clip
 }
 
-// Self and nearby players share one decoded clip and one output device.
+// Self and nearby players share decoded clips and one output device.
 // Call from a local input event, never from a network packet.
-let context,decoded;
+let context,buffer,decoded;
 export async function prepareLaugh(){
  context??=new (window.AudioContext||window.webkitAudioContext)();
  const ready=context.state==='running'?null:context.resume();
- decoded??=sample(context);
- const [buffer]=await Promise.all([decoded,ready]);
- return {context,buffer}
+ buffer??=sample(context);
+ decoded??=prepareCall(context);
+ const [call]=await Promise.all([decoded,ready]);
+ return {context,buffer,call}
 }
 
-export function laughLoop({context,buffer}){
+export function laughLoop({context,buffer,call},character){
  const source=context.createBufferSource();
- source.buffer=buffer;source.loop=true;source.loopEnd=Math.min(7.75,buffer.duration);
+ source.buffer=character==='niulai'?call:buffer;
+ source.loop=true;source.loopEnd=source.buffer.duration;
  return source
 }
 
@@ -70,7 +74,7 @@ export function nearbyLaughs(button,refresh){
  function setEnabled(on){
     enabled=on;
     button.setAttribute('aria-checked',String(on));
-    button.title=on?'关闭附近玩家的笑声':'开启附近玩家的笑声';
+    button.title=on?'关闭附近玩家的角色音效':'开启附近玩家的角色音效';
     if(!on)silence();
     refresh()
  }
@@ -86,12 +90,12 @@ export function nearbyLaughs(button,refresh){
 
  function start(player,now){
     const {context:ctx}=audio;
-    const source=laughLoop(audio),gain=ctx.createGain(),pan=ctx.createStereoPanner?.();
+    const source=laughLoop(audio,player.character),gain=ctx.createGain(),pan=ctx.createStereoPanner?.();
     gain.gain.value=0;
     source.connect(gain);
     if(pan)gain.connect(pan).connect(ctx.destination);
     else gain.connect(ctx.destination);
-    const voice={source,gain,pan,since:player.laughSince,ending:false};
+    const voice={source,gain,pan,since:player.laughSince,character:player.character,ending:false};
     voices.set(player,voice);
     source.onended=()=>{
        source.disconnect();gain.disconnect();pan?.disconnect();
@@ -119,7 +123,7 @@ export function nearbyLaughs(button,refresh){
     if(candidates.length>maxVoices)candidates.length=maxVoices;
     // Fading sources keep their slots until ended, even when many players swap order.
     for(const [p,v] of voices){
-       if(p.laughSince!==v.since||!candidates.some(a=>a.p===p))retire(v)
+       if(p.laughSince!==v.since||p.character!==v.character||!candidates.some(a=>a.p===p))retire(v)
     }
     const sum=candidates.reduce((total,a)=>total+a.level,0);
     const scale=Math.min(1,(listener.laughSince!=null?.60:1.20)/sum);
