@@ -4,9 +4,10 @@ import {colors,kits} from './live-panel.js';
 
 // Bake the existing compact model at rest, once per uniform. Preserve its UVs,
 // silhouette, face and vertex colours. Instance attributes drive dye and gait.
-function batch(kit,capacity){
+function batch(kit,capacity,riding){
  const frog=createFrog(true);
  frog.tint(colors[0][1],kits.get(kit)[1]);
+ if(riding)frog.pose(0,0,0,true,0,0,0,-1,null,{time:0,speed:.6});
  frog.root.updateMatrixWorld(true);
  const positions=[],indices=[],rgb=[],uv=[],weights=[];
  const vec=new T.Vector3(),tint=new T.Color();
@@ -68,9 +69,10 @@ export function pitchCrowd(scene){
     for(const mesh of groups.values())mesh.count=0;
  }
  function add(p,night){
-    let mesh=groups.get(p.kit);
+    const key=p.kit+(p.riding?"/broom":"");
+    let mesh=groups.get(key);
     if(!mesh){
-       mesh=batch(p.kit,72);groups.set(p.kit,mesh);scene.add(mesh)
+       mesh=batch(p.kit,72,p.riding);groups.set(key,mesh);scene.add(mesh)
     }
     const index=mesh.count++,c=palette[p.color];
     dummy.position.copy(p.smooth);dummy.rotation.y=p.facing;

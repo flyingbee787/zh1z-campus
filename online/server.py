@@ -23,7 +23,7 @@ if os.environ.get("CAMPUS_FOOTBALL") == "1":
     pitch = Pitch()
 players = {}
 peak = full_attempts = 0
-# id, xyz in 2 cm units, yaw in milliradians, flags (air=1, laugh=2, wind-up=4)
+# id, xyz in 2 cm units, yaw in milliradians, flags (air=1, laugh=2, wind-up=4, riding=8 plus air)
 record = struct.Struct("<HhhhhB")
 
 # Optional UTF-8 replacement list, one phrase per line. Never log chat text.
@@ -120,7 +120,7 @@ def sync_positions(seen, last):
         cells.setdefault(key, []).append(ws)
     # V2.3 and earlier read any non-zero final byte as a jump. Strip the
     # extra bit once per changed snapshot for those clients only.
-    legacy = {c: (packet[:-1] + bytes([packet[-1] & 1]) if packet[-1] & 2 else packet)
+    legacy = {c: (packet[:-1] + bytes([packet[-1] & 1]) if packet[-1] & ~1 else packet)
               for c, packet in packets.items()}
     groups = []
     for members in cells.values():
@@ -208,6 +208,8 @@ def move(p, args, now):
         raise ValueError()
     x, y, z, yaw, flags = args
     allowed = (0, 1, 2, 4, 5) if p.football else (0, 1, 2)
+    if p.pose_flags:
+        allowed += (9,)  # Riding is airborne and mutually exclusive with laugh and kick.
     if max(abs(x), abs(z)) > 30000 or not -5000 <= y <= 10000 or abs(yaw) > 3142 or flags not in allowed:
         raise ValueError()
     if p.pose:
@@ -252,7 +254,7 @@ async def handle(ws):
         uid = next(i for i in range(1, LIMIT+1) if i not in used)
         p = players[ws] = Player(uid, name, color, addr, kit=kit)
         features = ["football-v1"] if pitch else []
-        emit(encode("self", uid, "pose-v2", "uniform-v1", "outfit-v2", *features), [ws])
+        emit(encode("self", uid, "pose-v2", "uniform-v1", "outfit-v2", *features, "broom-v1"), [ws])
         roster()
         tokens, stamp = 36, time.monotonic()
         p.received = stamp

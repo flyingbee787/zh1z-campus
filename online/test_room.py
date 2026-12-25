@@ -115,6 +115,10 @@ async def test():
         await connections[0].send('["pose",1071,0,-11000,40,2]')
         await asyncio.sleep(.35)
         assert flags[1][1] == 2 and flags[-1][1] == 0
+        # Riding uses the existing airborne bit for pre-pose clients.
+        await connections[0].send('["pose",1071,70,-11000,40,9]')
+        await asyncio.sleep(.35)
+        assert flags[1][1] == 9 and flags[-1][1] == 1
         await connections[0].send('["pose",1071,0,-11000,40,0]')
         await asyncio.sleep(.35)
         assert flags[1][1] == flags[-1][1] == 0

@@ -127,7 +127,7 @@ export function football(scene,getPlayer,send,refresh,canvas){
     else announce((who||'比赛球')+'  攻入'+(goal?'南':'北')+'球门！')
  }
  function eligible(){
-    return ready&&!hud.hidden&&!document.hidden&&!document.querySelector('dialog[open],#liveCard:not([hidden]),#touchMenu:not([hidden]),#tourBox:not([hidden]),input:focus,textarea:focus,select:focus,[contenteditable]:focus')
+    return ready&&!getPlayer()?.m.riding&&!hud.hidden&&!document.hidden&&!document.querySelector('dialog[open],#liveCard:not([hidden]),#touchMenu:not([hidden]),#tourBox:not([hidden]),input:focus,textarea:focus,select:focus,[contenteditable]:focus')
  }
  function begin(source){
     if(charge||!eligible())return;
@@ -176,7 +176,7 @@ export function football(scene,getPlayer,send,refresh,canvas){
  function draw(here,now,dt,night){
     const active=ready&&here&&Math.hypot(here.x-46,here.z-200)<100;
     group.visible=!!active;
-    hud.hidden=!active||Math.abs(here.x-46)>41||Math.abs(here.z-200)>61||here.y>5;
+    hud.hidden=!active||getPlayer()?.m.riding||Math.abs(here.x-46)>41||Math.abs(here.z-200)>61||here.y>5;
     entryHint(here);
     if(hud.hidden){if(charge)cancel();near=null}
     if(!active)return;

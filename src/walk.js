@@ -39,6 +39,7 @@ const pc=(r)=>({x:r.entry[0],y:r.entry[1],a:r.a,reverseU:r.reverseU});
 export function linksToRoom(c,r){
  if(c.dorm){
     const j=rooms.filter(b=>b.block===c.k&&b.floor===r.floor).indexOf(r);
+    if(c.deckBeds&&r.floor===3)return c.deckBeds[j]
     return (c.directBeds&&[1,3].includes(r.floor)?c.directBeds:c.beds)[j]
  }
  const lane=pt(pc(r),0,1.34),corners=[...(c.approach||[])];
@@ -95,7 +96,7 @@ export function graph(c){
     let p=root;
     if(c.facility){
        if(c.entry&&!i)targets['0gate']=[...c.entry,z];
-       if(floorGrid(c,i))for(const [k,[p]] of Object.entries(c.destinations?.[i]||c.spots))targets[i+k]=[...p,z]
+       if(floorGrid(c,i))for(const [k,[p]] of Object.entries(c.destinations?.[i]||c.spots))targets[i+k]=[...p,c.theater?theaterHeight(c,i,...p):z]
     }else{
        for(const [x,y] of shaft.wash)p=follow(p,[x,y,z]);
        targets[i+'wash']=p;
@@ -118,6 +119,7 @@ export function graph(c){
     }
     bays[i]=rooms.filter(r=>r.block===c.k&&r.floor===i+1);
     for(const [j,bay] of bays[i].entries()){
+      if(c.k===219){targets[i+'bay'+j]=bay.centre;continue}
       let node=root;
       const line=linksToRoom(shaft,bay);
       for(const [jPoint,[x,y]] of line.entries()){
@@ -140,7 +142,7 @@ export function graph(c){
 const layers=new WeakMap();
 function floorGrid(c,i){
  if(!c.zones||i<0||i>=c.n)return null;
- const layer=c.facility==='roof'&&i!==c.n-1
+ const layer=c.facility==='roof'&&c.zones.length===1&&i!==c.n-1
     ? (i===0?c.lobby:null)
     : c.zones[c.zones.length>1?i:0];
  if(!layer)return null;
@@ -246,6 +248,34 @@ function gymPlan(c,from,goal){
  const lead=mid?[from]:flat(start,from,enter),tail=flat(end,exit,goal);
  return !lead.length||!tail.length?[]:joinPaths(lead,tail)
 }
+// The stage and the two banks of seats change elevation within one storey.
+// Keep wayfinding and the walk surface on the same step profile.
+function theaterHeight(c,i,x,y){
+ const h=c.z+c.step*i;
+ if(i>1||x<11.65)return h;
+ const a=c.theater,[start,depth,rise,count]=a.tiers[i];
+ if(i===0&&y<a.stageEdge+a.stageRun)
+    return h+a.stageRise*clamp((a.stageEdge+a.stageRun-y)/a.stageRun,0,1);
+ return h+rise*clamp((y-start)/depth+.5,0,count)
+}
+function theaterPath(c,i,points){
+ if(!c.theater||i>1||points.length<2)return points;
+ const {tiers,stageEdge,stageRun}=c.theater;
+ const [first,depth,,count]=tiers[i];
+ const edges=[first-depth/2,first+depth*(count-.5)];
+ if(i===0)edges.unshift(stageEdge,stageEdge+stageRun);
+ const path=[points[0]];
+ for(let j=1;j<points.length;j++){
+    const a=points[j-1],b=points[j],dy=b[1]-a[1];
+    // Insert the breaks of the two linear gradients in travel order.
+    const ts=dy?edges.map(y=>(y-a[1])/dy).filter(t=>t>0&&t<1).sort((a,b)=>a-b):[];
+    for(const t of [...ts,1]){
+       const [x,y]=lerp(a,b,t);
+       path.push([x,y,theaterHeight(c,i,x,y)])
+    }
+ }
+ return path
+}
 export function plan(g,from,target){
  const c=g.core,goal=g.targets[target];
  if(!goal)return [];
@@ -297,11 +327,12 @@ export function plan(g,from,target){
  }
  const i=Math.round((from[2]-c.z)/c.step),j=Math.round((goal[2]-c.z)/c.step);
  const src=floorGrid(c,i),dst=floorGrid(c,j);
- const onFloor=src&&Math.abs(from[2]-g.targets[i][2])<.075&&src.inside(...from);
- const toFloor=dst&&dst.inside(...goal)&&Math.abs(goal[2]-g.targets[j][2])<.075;
- if(onFloor&&toFloor&&i===j)return src.path(from,goal);
- const start=onFloor?src.path(from,g.targets[i]):[from];
- const end=toFloor?dst.path(g.targets[j],goal):[goal];
+ const atFloor=(grid,i,p)=>grid&&grid.inside(...p)&&
+    (c.theater?Math.abs(p[2]-theaterHeight(c,i,...p))<.31:Math.abs(p[2]-g.targets[i][2])<.075);
+ const onFloor=atFloor(src,i,from),toFloor=atFloor(dst,j,goal);
+ if(onFloor&&toFloor&&i===j)return theaterPath(c,i,src.path(from,goal));
+ const start=onFloor?theaterPath(c,i,src.path(from,g.targets[i])):[from];
+ const end=toFloor?theaterPath(c,j,dst.path(g.targets[j],goal)):[goal];
  if(!start.length||!end.length)return [];
  const middle=stairPath(g,start.at(-1),toFloor?String(j):target);
  if(!middle.length)return [];
@@ -388,7 +419,7 @@ export function makeSurface(c){
  const upper=cs.find(s=>s.start);
  for(const [j,chain] of tracks.entries()){
     // Ground, second-floor gallery and third-floor podium span both wings.
-    const floors=upper&&j>=tracks.length-2?(j===tracks.length-1?[0,1,2]:[0,1,2,3,4]):null;
+    const floors=upper?.deck&&j>=tracks.length-2?[0,1]:upper&&j>=tracks.length-2?(j===tracks.length-1?[0,1,2]:[0,1,2,3,4]):null;
     for(let i=1;i<chain.length;i++)joins.push([[...chain[i-1],c.z],[...chain[i],c.z],.87,floors])
  }
  for(const s of cs){
@@ -406,6 +437,10 @@ export function makeSurface(c){
             if(h!==null)return h
         }
         const floor=Math.round((z-c.z)/c.step);
+        if(c.theater&&floorGrid(c,floor)?.inside(x,y)){
+           const h=theaterHeight(c,floor,x,y);
+           if(Math.abs(h-prev)<.31)return h
+        }
         if(level&&floorGrid(c,floor)?.inside(x,y))return z;
         if(c.broad)return null;
         const [u,v]=local(c,x,y);
@@ -446,7 +481,12 @@ export function makeSurface(c){
     if(k===29&&floor===4&&onTerrace(x,y))return 17.911;
     if(upper&&floor===2){
         const [dx,dy]=local(upper,x,y);
-        if(Math.abs(dx+3.52)<5.48&&dy>.77&&dy<8.04)return z
+        if(upper.deck){
+           // Local +u runs from the front parapet towards the courtyard.
+           // The open-air flights occupy the left rear of the gatehouse deck.
+           if(dx>-5.34&&dx<2.41&&dy>-12.64&&dy<1.78&&
+              (dx< -2.51||dy< -6.92||dy>.58))return z
+        }else if(Math.abs(dx+3.52)<5.48&&dy>.77&&dy<8.04)return z
     }
     for(const o of halls){
        const [u,v]=local(o,x,y);

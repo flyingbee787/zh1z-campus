@@ -16,6 +16,7 @@ export function thirdPerson(scene,{world,actor,motor}){
  const p=new T.Vector3(),last=p.clone(),origin=p.clone(),boom=p.clone(),ray=p.clone(),side=p.clone();
  const m=motor.state;
  const probes=[[0,0],[-1,-1],[1,-1],[-1,1],[1,1]];
+ let bank=0;
  let manualFirst=false,deck=false,deckThird=false,first=false,eyeFov=76;
  let indoorMix=0,easing=false,closeView=false,shoulder=0;
  let state=null,zoom=3.58,phase=0,yaw=0,pace=0,smoothY=0,arm=0,time=0,lit=null;
@@ -42,6 +43,7 @@ export function thirdPerson(scene,{world,actor,motor}){
     else if(visit.guide)yaw=focus.rotation.y+Math.PI;
     const diff=yaw-root.rotation.y;
     root.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*(spawn?1:1-Math.exp(-dt*19));
+    bank=m.riding?T.MathUtils.lerp(bank,-clamp(Math.sin(diff)*.58,-.38,.38),1-Math.exp(-dt*6)):0;
     phase+=Math.min(length*5.85,dt*19);
     pace=T.MathUtils.lerp(pace,moving?1:0,1-Math.exp(-dt*22));
     if(!moving&&pace<.03)pace=0;
@@ -53,13 +55,14 @@ export function thirdPerson(scene,{world,actor,motor}){
     shadow.position.set(p.x,floor+.028,p.z);
     shadow.visible=p.y-floor<4;
     shadow.material.uniforms.alpha.value=.55/(1+Math.max(0,p.y-floor));
+    const ride=m.riding?{speed:clamp(speed/21,0,1),time:now/1000,bank,pitch:-m.vy*.029}:null;
     actor.pose(phase,laughing?0:pace,clamp((speed-3)/4,0,1),m.air,m.vy,m.landing/motor.config.landingTime,0,
-       laughing?(now-laughSince)/1000:-1,kick);
+       laughing?(now-laughSince)/1000:-1,kick,ride);
     last.copy(p);
     // The tower landing is surrounded by tall windows above a narrow sill.
     // Use the route's actual top-floor height, with hysteresis at the last step.
     const c=visit.core;
-    const onDeck=c?.facility==='observatory' &&
+    const onDeck=!ride&&c?.facility==='observatory' &&
        (m.air?m.floor:p.y)>=c.z+(c.n-1)*c.step-(deck ? .52 : .16);
     if(deck!==onDeck&&!manualFirst)eyeFov=76;
     if(!onDeck)deckThird=false;
@@ -76,7 +79,7 @@ export function thirdPerson(scene,{world,actor,motor}){
     if(Math.abs(indoorMix-targetMix)<.002)indoorMix=targetMix;
     // Keep the user's chosen pitch even when a rail or desk clips the boom.
     // Never force a top-down angle to get a clear view of the avatar's feet.
-    const pitch=clamp(focus.rotation.x-(first?0:.235-.06*indoorMix),-1.4,first?1.35:.52);
+    const pitch=clamp(focus.rotation.x-(first?0:ride?.32:.235-.06*indoorMix),-1.4,first?1.35:.52);
     camera.rotation.set(pitch,bearing,0,'YXZ');
     boom.set(0,0,1).applyQuaternion(camera.quaternion);
     const base=root.position;
@@ -84,7 +87,7 @@ export function thirdPerson(scene,{world,actor,motor}){
     const eyeY=clamp(headroom,1,1.56);
     origin.copy(base);
     origin.y+=Math.min(eyeY,.905+.25*indoorMix);
-    const desired=zoom*(aspect<.9?1.16:1)*(1-.29*indoorMix);
+    const desired=zoom*(ride?1.39:1)*(aspect<.9?1.16:1)*(1-.29*indoorMix);
     let span=first?0:desired;
     if(!first){
        // A ray at the centre and one at each corner of the near plane. Stop
@@ -122,7 +125,7 @@ export function thirdPerson(scene,{world,actor,motor}){
     camera.position.copy(origin).addScaledVector(boom,reach);
     // Shift sideways on the grass. A shifted projection keeps the aim parallel
     // to movement and avoids adding a yaw offset to shots.
-    const field=onPitch&&!inside&&!first&&Math.abs(p.x-46)<40&&Math.abs(p.z-200)<60;
+    const field=!ride&&onPitch&&!inside&&!first&&Math.abs(p.x-46)<40&&Math.abs(p.z-200)<60;
     const desiredSide=field?Math.min(1.92,reach*.53,reach*aspect*.43):0;
     shoulder=spawn||changed?desiredSide:T.MathUtils.lerp(shoulder,desiredSide,1-Math.exp(-dt*12));
     if(Math.abs(shoulder-desiredSide)<.005)shoulder=desiredSide;
@@ -137,7 +140,7 @@ export function thirdPerson(scene,{world,actor,motor}){
     else if(reach>1.04)closeView=false;
     root.visible=!closeView;
     shadow.visible=shadow.visible&&!closeView;
-    const targetFov=first?eyeFov:58+near*18+indoorMix*6*(1-near);
+    const targetFov=first?eyeFov:58+(ride?ride.speed*10:0)+near*18+indoorMix*6*(1-near);
     const fov=spawn||changed?targetFov:T.MathUtils.lerp(camera.fov,targetFov,1-Math.exp(-dt*13));
     const finalFov=Math.abs(targetFov-fov)<.05?targetFov:fov;
     if(camera.fov!==finalFov||camera.aspect!==aspect){

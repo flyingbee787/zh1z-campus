@@ -37,19 +37,14 @@ export function phoneControls({canvas,start,jump,look,zoom,closeNav,stop}){
    <div id="touchKnob"></div><span>奔跑</span>
  </div>
  <button id="touchJump" aria-label="跳跃">${icon('M12 18V4m-7 7 7-7 7 7M6 21h12')}跳跃</button>
- <div id="touchAltitude"><button aria-label="上升">升</button><button aria-label="下降">降</button></div>
+ <div id="touchAltitude"><button aria-label="上升">↑ 上升</button><button aria-label="下降">↓ 下降</button></div>
  <span id="touchAttribution">© OpenStreetMap contributors · ODbL</span>
- <div id="rotateTip" hidden>
-   <div>${icon('M5 7h14a1 1 0 011 1v8a1 1 0 01-1 1H5a1 1 0 01-1-1V8a1 1 0 011-1ZM17 11v2M3 5a10 10 0 0114-2l-3 .6M21 19a10 10 0 01-14 2l3-.6')}
-   <strong>横屏体验校园漫游</strong>
-   <p>请将手机横过来<br>左手控制移动，右手转向和跳跃</p>
-   <button id="keepPortrait">继续竖屏游玩</button></div>
- </div>`;
+`;
  body.append(hud);
  body.classList.add('touchMode');
- const $=byId,stick=$('touchStick'),knob=$('touchKnob'),menu=$('touchMenu'),tip=$('rotateTip');
+ const $=byId,stick=$('touchStick'),knob=$('touchKnob'),menu=$('touchMenu');
  const live=$('campusLive');
- hud.append($('laugh'));
+ hud.append($('laugh'),$('broom'));
  if(live){
     $('touchOnline').append($('liveCount'));
     $('touchChat').append($('unread'))
@@ -169,9 +164,7 @@ export function phoneControls({canvas,start,jump,look,zoom,closeNav,stop}){
     locationTimer=setTimeout(()=>$('touchLocation').hidden=true,2200)
  }
  const portrait=matchMedia('(orientation: portrait)');
- tip.hidden=!portrait.matches||!body.classList.contains('flying');
- $('keepPortrait').onclick=()=>{tip.hidden=true};
- const orient=()=>{tip.hidden=true;reset();stop()};
+ const orient=()=>{reset();stop()};
  if(portrait.addEventListener)portrait.addEventListener('change',orient);
  else portrait.addListener(orient);
  if(live&&window.visualViewport){

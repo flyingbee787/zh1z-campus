@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "mapId": "zhyz-meihua",
-  "revision": "1c1ef403d73357bee7256a3b34f3eac06ca1cd028cb8af211e2fceecf9f85f89",
+  "revision": "e2578ae9784ffdac374c8614b2d1af528b7d1207eb4aa99d1bbe5ad777b49fc9",
   "geometry": "campus.glb",
-  "sha256": "62531b078a8138b8cf1ed4636f30ae196ad2918548924dececbb3baa8c3fbe3f",
+  "sha256": "fffea98764ad63f8b68f1e5270525ed65a61f56f92fcf68517fa3dfd8ed9e90a",
   "units": "m",
   "up": "+Y",
   "killY": -6,
@@ -135,7 +135,7 @@
       ]
     },
     "garden": {
-      "name": "创美园",
+      "name": "耕读园",
       "position": [
         -102.16,
         1.15,

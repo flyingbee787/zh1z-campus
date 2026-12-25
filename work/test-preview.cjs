@@ -33,6 +33,14 @@ async function main(){
      await p.goto(base+(mobile?'campus/':''),{timeout:60000});
      await p.waitForSelector('#cover',{state:'detached',timeout:90000});
      await p.waitForFunction(()=>parseInt(document.getElementById('liveCount').textContent)>0);
+     if(mobile)await p.tap('#broom');else await p.keyboard.press('f');
+     await p.waitForSelector('body.riding',{state:'attached'});
+     assert(await p.isHidden('#laugh'));
+     if(mobile)assert(await p.isVisible('#touchAltitude button:first-child'));
+     await p.waitForFunction(()=>document.querySelector('#walkState').textContent.includes('扫帚'));
+     await p.locator('#broom').click();
+     await p.waitForFunction(()=>!document.body.classList.contains('riding'));
+     assert(await p.isVisible('#laugh'));
      assert.equal(await p.locator('#tipCampus,#downloadAssets,#sendIdea').count(),0);
      assert.ok((await p.locator('#warp option').evaluateAll(os=>os.map(o=>o.value))).includes('football'));
      console.log(mobile?'mobile':'desktop',await p.textContent('#liveCount'))
@@ -41,7 +49,7 @@ async function main(){
    for(const p of pages)await p.waitForFunction(()=>parseInt(document.getElementById('liveCount').textContent)===2);
    assert(await phone.isVisible('#touchBar #warp'));
    for(const p of pages){
-     for(const [key,label] of [['diningGate','二饭堂（二饭） · 正门'],['diningGallery','二楼外廊'],['quad',' · 内院'],['quadstairs','回转梯'],['quadwash','洗漱区']]){
+     for(const [key,label] of [['senior','藤廊'],['portico','图书馆'],['dormDeck','门楼阳台'],['theater','梦想剧场'],['clinic','校医室'],['diningGate','二饭堂（二饭） · 正门'],['diningGallery','二楼外廊'],['quad',' · 内院'],['quadstairs','回转梯'],['quadwash','洗漱区']]){
        await p.evaluate(key=>location.hash=key,key);
        await p.waitForFunction(label=>document.getElementById('walkState').textContent.includes(label),label);
      }

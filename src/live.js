@@ -34,7 +34,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
  const box=panel(),$=id=>document.getElementById(id);
  const card=$('liveCard'),people=new Map(),muted=new Set(),characters=new Map();
  const nearby=nearbyLaughs($('nearbyLaughs'),refresh);
- let capacity=null,poseFlags=false,uniforms=false,splitLook=false;
+ let capacity=null,brooms=false,poseFlags=false,uniforms=false,splitLook=false;
  const frustum=new T.Frustum(),projection=new T.Matrix4(),bounds=new T.Sphere();
  function inView(point,here){
     const d=point.distanceTo(here);
@@ -195,7 +195,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
           if(!p||key===id)continue;
           const x=v.getInt16(i+2,true)/50,y=v.getInt16(i+4,true)/50,z=v.getInt16(i+6,true)/50;
           const yaw=v.getInt16(i+8,true)/1000,flags=v.getUint8(i+10),air=!!(flags&1);
-          const laughing=!!(flags&2);
+          const riding=!!(flags&8),laughing=!!(flags&2);
           const windup=!!(flags&4);
           if(windup!==!!p.windup){
              p.windup=windup;
@@ -203,18 +203,18 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
              else p.kick?.release(performance.now());
              dirty=true
           }
-          if(p.target&&p.target.x===x&&p.target.y===y&&p.target.z===z&&p.yaw===yaw&&p.air===air&&!!p.laughSince===laughing)continue;
+          if(p.target&&p.target.x===x&&p.target.y===y&&p.target.z===z&&p.yaw===yaw&&p.riding===riding&&p.air===air&&!!p.laughSince===laughing)continue;
           if(laughing||p.laughSince)soundChanged=true;
           p.laughSince=laughing?(p.laughSince||performance.now()):0;
           p.target??=new T.Vector3();
-          p.target.set(x,y,z);p.yaw=yaw;p.air=air;
+          p.target.set(x,y,z);p.yaw=yaw;p.air=air;p.riding=riding;
           if(here&&(characters.get(key)?.group.visible||inView(p.target,here)))dirty=true
        }
        // Voices behind the camera must start and stop even on a static frame.
        if(soundChanged)nearby.mix(people,muted,id,here?getPlayer():null,performance.now());
        if(dirty)refresh();return
     }
-    const [op,a,b,c,d,sport]=JSON.parse(data);
+    const [op,a,b,c,d,...features]=JSON.parse(data);
     if(op==='fieldExit'){field?.clear();refresh();return}
     if(op==='ballEvent'){field?.event(a,b,c);return}
     if(op==='strike'){
@@ -227,7 +227,8 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
     }
     if(op==='miss'){field?.miss();return}
     if(op==='self'){
-       if(sport==='football-v1'&&document.body.dataset.sport){
+       brooms=features.includes('broom-v1');
+       if(features.includes('football-v1')&&document.body.dataset.sport){
           field??=football(scene,getPlayer,send,refresh,canvas);
           send('football')
        }
@@ -307,7 +308,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
  function sendPose(){
     if(!id||!walking()||Date.now()-lastAt<60)return;
     const {root,m,laughSince}=getPlayer();
-    const flags=poseFlags&&laughSince!=null?2:(m.air?1:0)|(field?.charging()?4:0);
+    const flags=m.riding?(brooms?9:1):poseFlags&&laughSince!=null?2:(m.air?1:0)|(field?.charging()?4:0);
     const pose=[...root.position.toArray().map(x=>Math.round(x*50)),Math.round(T.MathUtils.euclideanModulo(root.rotation.y+Math.PI,Math.PI*2)*1000-Math.PI*1000),flags];
     const key=pose.join(',');
     // Two quick warps can land in the relay's 1 s teleport cooldown. Retry
@@ -414,7 +415,9 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas){
        group.rotation.y+=angle*step;
        o.pace=T.MathUtils.lerp(o.pace,d>.04&&!p.air?1:0,step);o.phase+=dt*12*o.pace;
        const laughing=p.laughSince&&!muted.has(key);
-       actor.pose(o.phase,laughing?0:o.pace,0,p.air,0,0,0,laughing?(now-p.laughSince)/1000:-1,p.stroke);
+       const ride=p.riding?{time:now/1000,speed:Math.min(1,d*.48),bank:-.3*Math.sin(angle),
+          pitch:T.MathUtils.clamp((group.position.y-dest.y)*.26,-.28,.28)}:null;
+       actor.pose(o.phase,laughing?0:o.pace,0,p.air,0,0,0,laughing?(now-p.laughSince)/1000:-1,p.stroke,ride);
        if(laughing||p.stroke||d>.009||Math.abs(angle)>.015||o.pace>.04)refresh();
        const emoji=laughing?'😂':now<p.until?p.emoji:'';
        const tag=p.name+'/'+p.color+emoji;

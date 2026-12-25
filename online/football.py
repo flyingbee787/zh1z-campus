@@ -125,7 +125,7 @@ class Pitch:
         index, yaw, power, loft = args
         if not (0 <= index < 3 and abs(yaw) <= 3142 and 0 <= power <= 100 and 0 <= loft <= 100):
             return False
-        if not p.pose or now-p.kicked < .35 or p.pose[4] == 2:
+        if not p.pose or now-p.kicked < .35 or p.pose[4] & 10:
             return False
         b = self.balls[index]
         x, y, z = (v/50 for v in p.pose[:3])

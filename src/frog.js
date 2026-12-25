@@ -1,6 +1,7 @@
 // Profile and colours drawn from the supplied three-quarter front photograph.
 // Rest pose looks down +Z. Normalised dimensions are in multiples of body height.
 import * as T from 'three';
+import {makeBroom} from './broom.js';
 import {makeLaugh} from './laugh-pose.js';
 import {kickPose} from './kick-pose.js';
 import {tailor} from './uniform.js';
@@ -181,7 +182,9 @@ export function createFrog(compact=false){
     limbs.push({s,leg,knee,ankle,arm,wrist})
  }
  let laugh;
- function pose(phase,walk,run,air,velocity,squash,blink=0,laughTime=-1,kick=null){
+ let broom;
+ root.rotation.order='YXZ';
+ function pose(phase,walk,run,air,velocity,squash,blink=0,laughTime=-1,kick=null,ride=null){
     const cycle=sin(phase),lift=Math.abs(cycle);
     const hop=air?1:0;
     const bob=walk*(.006+.018*lift)+hop*.023-squash*.04;
@@ -210,7 +213,23 @@ export function createFrog(compact=false){
     }
     if(laughTime>=0&&!laugh)laugh=makeLaugh(root,compact);
     laugh?.(laughTime)
-    if(kick&&laughTime<0)kickPose(body,limbs,kick)
+    if(kick&&laughTime<0&&!ride)kickPose(body,limbs,kick);
+    if(broom)broom.visible=!!ride;
+    root.rotation.x=ride?.pitch||0;root.rotation.z=ride?.bank||0;
+    if(!ride)return;
+    if(!broom){broom=makeBroom(compact);root.add(broom)}
+    const speed=ride.speed,hover=.015*sin(ride.time*3.1);
+    broom.animate?.(ride.time,speed);
+    broom.position.y=hover;
+    body.position.y=.328+hover;body.rotation.set(.17+.25*speed,0,0);
+    body.scale.setScalar(1);
+    for(const {s,leg,knee,ankle,arm,wrist} of limbs){
+       leg.position.y=.302+hover;
+       leg.rotation.x=-.85+.31*speed;leg.rotation.z=s*.42;
+       knee.rotation.x=1.39+.18*speed;ankle.rotation.x=.21;
+       arm.rotation.z=-s*.54;arm.rotation.x=-.41-.18*speed;
+       wrist.rotation.x=.44
+    }
  }
  pose(0,0,0,false,0,0);
  // Character is lit by the same sky as the campus, with a soft fill in shadow.
