@@ -1,0 +1,244 @@
+#instant #camHead{
+  display:block;position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:var(--cam-w,446px);height:var(--top-rail,112px);z-index:2;pointer-events:none;
+  filter:drop-shadow(0 14px 26px #000c) drop-shadow(0 3px 7px #0009)}
+#camHead svg{display:block;width:100%;height:100%}
+#instant{
+  --release:cubic-bezier(.23,1,.32,1);
+  --feed:3800ms;
+  --develop:3650ms linear 3950ms both}
+#camLed{fill:#36d46b;filter:drop-shadow(0 0 3px #36d46bcc)}
+#camFlash{opacity:0;filter:drop-shadow(0 0 14px #fff) drop-shadow(0 0 6px #fff7e0)}
+#flashFx{
+  position:absolute;inset:0;pointer-events:none;z-index:6;opacity:0;
+  background:radial-gradient(circle at 42% 8%,#ffffff 0%,#fffdf7f2 34%,#ffffffcc 100%)}
+#camFlash.fire,#flashFx.fire{animation:xenonFlash .25s linear forwards}
+#instant.developing #camLed{
+  fill:#f59e0b;filter:drop-shadow(0 0 4px #f59e0bee);
+  animation:ledPulse .5s ease-in-out infinite alternate}
+#printStage{
+  position:absolute;top:calc(var(--top-rail,112px) * 88.5 / 116);left:0;right:0;bottom:0;z-index:3;
+  overflow:hidden;pointer-events:none;display:flex;justify-content:center;align-items:flex-start}
+#slotShadow{
+  position:absolute;top:0;left:50%;transform:translateX(-50%);width:var(--paper-w,275px);height:9px;
+  background:linear-gradient(180deg,#000000b8 0%,#0000003d 55%,transparent 100%);z-index:2;pointer-events:none}
+#printCard{
+  position:relative;width:var(--paper-w,275px);height:var(--paper-h,438px);padding:var(--paper-pad,14px 10px 42px 10px);
+  border-radius:2.5px;transform-origin:50% 0;transform:translate(0,-102%) scale(1);will-change:transform,opacity;
+  background:linear-gradient(180deg,#f3f1eb 0%,#faf8f3 8%,#f7f5ef 78%,#eae7de 81%,#f8f6f0 86%,#efece4 100%);
+  box-shadow:inset 0 1px 0 #ffffffd9,inset 0 -1px 1px #0000001c,0 4px 12px #0008}
+#printCard::before{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  box-shadow:0 16px 36px #0009;opacity:.7}
+#printCard.active{
+  animation:ejectAndPark var(--feed) linear forwards,rollerFeed .15s linear .15s 14}
+#instant.inlinePhoto{--feed:2450ms;--develop:3650ms linear 520ms both}
+#instant.inlinePhoto #printCard.active{animation-name:eject,rollerFeed}
+#instant.inlinePhoto :is(#printWell,#printVeil)::before,
+#instant.inlinePhoto #printVeil::after{animation-play-state:paused}
+#printCard.active::before{animation:paperShadow var(--feed) linear both}
+#printCard.done{
+  animation:none;transform:translate(var(--rest-x,0px),var(--rest-y,16px)) scale(var(--rest-scale,1));
+  pointer-events:auto;cursor:pointer}
+#printWell{display:block;position:relative;width:100%;height:100%;overflow:hidden;isolation:isolate;background:#1b201f;border-radius:1px}
+#printPhoto{cursor:pointer;display:block;width:100%;height:100%}
+/* 先浮现明暗，再显色。用两层不同步的遮光层模拟局部显像差异，保留原始成片像素。 */
+#printWell::before,#printVeil,#printVeil::before,#printVeil::after,#printGloss{
+  position:absolute;inset:0;pointer-events:none}
+#printWell::before,#previewPaper::before{
+  content:"";background:#888;mix-blend-mode:saturation;animation:developColor var(--develop)}
+:is(#printVeil,#previewVeil)::before{
+  content:"";background:linear-gradient(174deg,#c2cbc8,#d9ded7 55%,#e6e6dc);
+  animation:developTone var(--develop)}
+:is(#printVeil,#previewVeil)::after{
+  content:"";background:
+    radial-gradient(ellipse 85% 54% at 14% 3%,#c3d1cbeb,transparent),
+    radial-gradient(ellipse 65% 55% at 91% 38%,#cbd6cfb8,transparent),
+    radial-gradient(ellipse 78% 43% at 37% 108%,#e6e4d9bb,transparent);
+  animation:clearVeil var(--develop)}
+#printCard.done #printWell::before,#printCard.done #printVeil{display:none}
+#printGloss{
+  box-shadow:inset 0 1px 3px #14100a4a,inset 0 0 0 1px #2d231626;
+  background:linear-gradient(124deg,#ffffff20 0%,#ffffff07 33%,transparent 42%)}
+#printGloss::before{
+  content:"";position:absolute;inset:-30% -65%;opacity:0;
+  background:linear-gradient(118deg,transparent 36%,#fff3 49%,#fff1 53%,transparent 65%);
+  animation:paperGlint var(--feed) linear both}
+@keyframes eject{
+  0%,6%{transform:translateY(-102%)}
+  15%{transform:translateY(-95%)}
+  81%{transform:translateY(-15%)}
+  94%{transform:translateY(-2%)}
+  100%{transform:translateY(9px)}}
+@keyframes ejectAndPark{
+  0%,4%{transform:translate(0,-102%) scale(1)}
+  10%{transform:translate(0,-95%) scale(1)}
+  52%{transform:translate(0,-15%) scale(1)}
+  60%{transform:translate(0,-2%) scale(1)}
+  64%{transform:translate(0,9px) scale(1);animation-timing-function:var(--release)}
+  71%{transform:translate(0,6px) scale(1);animation-timing-function:cubic-bezier(.77,0,.175,1)}
+  100%{transform:translate(var(--rest-x,0px),var(--rest-y,16px)) scale(var(--rest-scale,1))}}
+/* 滚轴只沿送纸方向轻振，独立于整张相纸的位移与缩放。 */
+@keyframes rollerFeed{0%,100%{translate:0 0}35%{translate:0 .55px}75%{translate:0 -.35px}}
+@keyframes paperShadow{0%{opacity:0}58%{opacity:.55}74%{opacity:1}100%{opacity:.7}}
+@keyframes paperGlint{
+  0%,58%{opacity:0;transform:translateX(-45%)}
+  78%{opacity:1}
+  100%{opacity:0;transform:translateX(45%)}}
+@keyframes developTone{0%{opacity:1}24%{opacity:.76}54%{opacity:.29}85%,100%{opacity:0}}
+@keyframes developColor{0%,15%{opacity:1}50%{opacity:.48}85%{opacity:.06}100%{opacity:0}}
+@keyframes clearVeil{0%,16%{opacity:1}50%{opacity:.56}80%{opacity:.13}100%{opacity:0}}
+@keyframes ledPulse{from{opacity:.42}to{opacity:1}}
+@keyframes xenonFlash{0%{opacity:0}12%{opacity:.94;animation-timing-function:var(--release)}100%{opacity:0}}
+@keyframes xenonFlashSoft{0%{opacity:0}15%{opacity:.35}100%{opacity:0}}
+#instant #miniBottom{
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+  position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+  width:min(94vw,620px);height:var(--bot-rail,72px);z-index:4;gap:10px}
+#instant #miniBottom button{
+  border-radius:999px;background:#1a1d21eb;border:1px solid #ffffff21;
+  font-size:13px;padding:8px 13px;box-shadow:inset 0 1px 0 #ffffff14,0 3px 8px #0007;color:#e7eaee;
+  transition:background .15s,color .15s,transform .12s cubic-bezier(.23,1,.32,1)}
+@media(hover:hover) and (pointer:fine){
+  #instant #miniBottom button:not(:disabled):hover{background:#2a2f36;color:#fff}
+}
+#instant #miniBottom button[aria-pressed=true]{background:#efeae2;color:#17191c;border-color:#fff}
+#zones{display:flex;gap:5px;justify-self:start}
+#miniRight{display:flex;gap:6px;justify-self:end}
+#zones span{display:block;font:11px/1.25 monospace;opacity:.78}
+#miniBottom kbd{font:600 11px system-ui;border:1px solid currentColor;border-radius:4px;padding:0 4px;opacity:.75}
+@media(pointer:coarse),(max-width:560px){#miniBottom kbd{display:none}}
+#instant #miniBottom #miniShoot{
+  justify-self:center;padding:0;width:min(58px,13vw,calc(var(--bot-rail,72px) - 12px));aspect-ratio:1;
+  border:4px solid #eae4da;
+  background:radial-gradient(circle at 36% 32%,#f49681 0%,#de715b 66%,#b54f3c 100%);
+  box-shadow:0 0 0 1px #0009,0 5px 14px #000a,inset 0 2px 3px #ffffff66,inset 0 -3px 5px #6b251866}
+#instant #miniBottom #miniShoot:not(:disabled):active{transform:translateY(2px) scale(.97)}
+#instant #miniBottom #miniShoot:disabled{opacity:.55;cursor:wait;animation:shutterRelease .16s var(--release)}
+@keyframes shutterRelease{
+  0%,20%{opacity:1;transform:translateY(2px) scale(.97)}
+  100%{opacity:.55;transform:none}}
+@media(max-width:540px),(max-height:420px){
+  #instant #miniBottom button{font-size:12px;padding:6px 10px}
+  #zones span{display:none}
+}
+#characterActions #instantOpen{
+ display:flex;align-items:center;gap:4px;color:#ffead2;background:#ffffff14
+}
+#characterActions #instantOpen:hover{background:#386075}
+#instantOpen kbd{font:600 12px system-ui;border:1px solid currentColor;border-radius:4px;padding:0 4px;margin-left:3px}
+#touchBar #instantOpen kbd{display:none}
+body:has(#instant[open])>:not(#stage,#instant){visibility:hidden}
+#instant{
+ position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+ margin:0;border:0;padding:0;overflow:hidden;background:transparent;color:#f5f1e9;
+ touch-action:none;user-select:none;-webkit-user-select:none
+}
+#instant::backdrop{background:transparent}
+#instant [hidden]{display:none!important}
+#instantSurface{position:absolute;inset:0;cursor:grab;touch-action:none}
+#instantSurface:active{cursor:grabbing}
+#instantFrame{
+ position:absolute;box-shadow:0 0 0 150vmax #101316,inset 0 0 0 1px #ffffff40;
+ border-radius:3px;pointer-events:none
+}
+#instantFrame::before{
+ content:"";position:absolute;inset:12px;
+ background:linear-gradient(white,white) left top,linear-gradient(white,white) left bottom,
+ linear-gradient(white,white) right top,linear-gradient(white,white) right bottom;
+ background-size:17px 2px;background-repeat:no-repeat;opacity:.8
+}
+#instantFrame::after{
+ content:"";position:absolute;inset:12px;
+ background:linear-gradient(white,white) left top,linear-gradient(white,white) left bottom,
+ linear-gradient(white,white) right top,linear-gradient(white,white) right bottom;
+ background-size:2px 17px;background-repeat:no-repeat;opacity:.8
+}
+#instant.closeup #instantSurface::before{
+ content:"";position:absolute;left:50%;top:var(--center-y);translate:-50% -50%;
+ border:1px dashed #fff;border-radius:50%;width:var(--spot);aspect-ratio:1;box-shadow:0 0 3px #0006
+}
+#instantTips,#instantStatus,#instantDownload{
+ position:absolute;left:50%;translate:-50% 0;white-space:nowrap;font-size:12px;
+ text-align:center;pointer-events:none
+}
+#instantTips{top:calc(var(--top-rail) + 6px);z-index:2;color:#c2c9ce;letter-spacing:.04em}
+#instantStatus:not(:empty){
+ z-index:5;bottom:calc(var(--bot-rail) + 10px);background:#101316e8;padding:8px 16px;border-radius:20px
+}
+#instantDownload{
+ display:flex;align-items:center;gap:6px;color:#c2c9ce;z-index:5;
+ bottom:calc(var(--bot-rail) + 10px);background:#101316e8;padding-left:12px;border-radius:24px
+}
+#instantSave,#instantView{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;
+ min-height:40px;padding:0 13px;pointer-events:auto;border:1px solid #ffffff38;
+ border-radius:22px;color:#f5f1e9;font-size:13px;background:#ffffff0d
+}
+#instantDownload:has(#instantView:not([hidden])){padding:0}
+#instantDownload :is(a,button):is(:hover,:focus-visible){background:#ffffff21}
+#instantPreview{
+ padding:0;border:0;background:transparent;color:#f5f1e9;
+ max-width:94vw;max-height:96%;text-align:center;overflow:visible;outline:none
+}
+#instantPreview::backdrop{background:#080b0ff0}
+@media(prefers-reduced-motion:no-preference){
+ #instant.developing #instantPreview::backdrop{animation:dimCamera .52s ease-out}
+ @keyframes dimCamera{from{background:transparent}to{background:#080b0ff0}}
+}
+#previewPaper{
+ position:relative;isolation:isolate;transform-origin:top left;margin:auto;
+ height:72vh;height:min(72dvh,100dvh - 94px,90vw * 86 / 54);aspect-ratio:54/86
+}
+/* Match the exposed area of the exported 54 × 86 mm sheet. */
+#previewPaper::before,#previewVeil{
+ position:absolute;inset:calc(100% * 6 / 86) calc(100% * 4 / 54) calc(100% * 18 / 86);
+ pointer-events:none;z-index:1
+}
+#previewVeil::before,#previewVeil::after{position:absolute;inset:0}
+#instant:not(.developing) #previewPaper::before,#instant:not(.developing) #previewVeil{display:none}
+#instant.developing #instantPreview form{visibility:hidden}
+#instantImage{
+ display:block;width:100%;height:100%;
+ -webkit-touch-callout:default;-webkit-user-select:text;user-select:text
+}
+#instantPreview form{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:12px;font-size:13px}
+#instantPreview button{background:#efeae2;color:#17191c;border-radius:24px;min-height:42px}
+#instant.sidePrint:not(.inlinePhoto) #instantDownload{
+ left:calc(50% + var(--rest-x));top:var(--save-y);bottom:auto;padding:0;background:none
+}
+#instantStick{display:none}
+.touchMode #instant{
+ --stick:clamp(112px,min(32vh,32vw),138px);
+ --stick-left:calc(var(--leftEdge) + clamp(2px,2vw,20px))
+}
+.touchMode #instantStick{
+ display:grid;position:absolute;z-index:4;left:var(--stick-left);
+ bottom:calc(var(--bot-rail) + 12px + env(safe-area-inset-bottom));
+ color:#ece5db;border-color:#efeae272;
+ background:radial-gradient(circle,#292d30 30%,#1d2023 78%);box-shadow:inset 0 0 0 5px #ffffff06
+}
+#instantStick .stickKnob{background:linear-gradient(150deg,#fffdf8,#d8d0c6)}
+#instantStick.pushed .stickKnob{border-color:#ffcabc;background:#ed8973}
+#instant.stacked :is(#instantStatus,#instantDownload){
+ left:calc((100% + var(--stick-left) + var(--stick))/2);bottom:calc(var(--bot-rail) + 52px);
+ padding-inline:8px
+}
+#instant.stacked #instantDownload{
+ flex-direction:column;bottom:calc(var(--bot-rail) + 12px + var(--stick)/2 + env(safe-area-inset-bottom));
+ translate:-50% 50%;background:none;gap:8px
+}
+@media(max-height:470px){#instantTips{display:none}}
+@media(max-width:370px){
+ #instant #miniBottom{gap:4px;width:98vw}
+ #instant #miniBottom button{padding:6px}
+ #instantTips{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ #instant,#instant.inlinePhoto{--develop:1600ms linear both}
+ #printCard.active{animation:none;transform:translate(var(--rest-x),var(--rest-y)) scale(var(--rest-scale))}
+ #instant.inlinePhoto #printStage{display:none}
+ #printCard.active::before,#printGloss::before,#instant.developing #camLed,
+ #instant #miniBottom #miniShoot:disabled{animation:none}
+ #flashFx.fire,#camFlash.fire{animation:xenonFlashSoft .2s linear forwards}
+}

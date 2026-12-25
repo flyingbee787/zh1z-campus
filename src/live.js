@@ -356,14 +356,15 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
  draw.kickPose=()=>field?.pose();
  draw.onPitch=()=>field?.active();
  return draw;
- function draw(night){
+ function draw(night,photo){
     const player=getPlayer(),now=performance.now(),dt=Math.min(.12,(now-then)/1000);then=now;
     const here=walking()?player.root.position:null;
     nearby.mix(people,muted,id,here?player:null,now);
     field?.draw(here,now,dt,night);
     for(const o of characters.values())o.group.visible=false;
-    if(!here){crowd?.hide();return}
-    frustum.setFromProjectionMatrix(projection.multiplyMatrices(player.camera.projectionMatrix,player.camera.matrixWorldInverse));
+    if(!here||photo?.hideOthers){crowd?.hide();return}
+    const lens=photo?.camera??player.camera;
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse));
     const onPitch=field?.active();
     if(onPitch){crowd??=pitchCrowd(scene);crowd.start(dt)}
     else crowd?.hide();
@@ -452,7 +453,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
        const emoji=laughing?(p.character==='niulai'?'📣':'😂'):now<p.until?p.emoji:'';
        const tag=p.name+'/'+p.color+emoji;
        if(tag!==o.tag){label.draw(p.name,p.color,emoji);o.tag=tag}
-       label.sprite.visible=distance<36;
+       label.sprite.visible=!photo&&distance<36;
        label.sprite.scale.set(1.5,.235,1).multiplyScalar(Math.max(1,distance/5.5))
     }
     if(onPitch){

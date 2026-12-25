@@ -2,6 +2,36 @@
 // mouse controls stay in viewer.js; axes are sampled by the same movement tick.
 const byId=id=>document.getElementById(id);
 const icon=path=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>`;
+export function bindStick(stick,axis,start){
+ const knob=stick.querySelector('.stickKnob');
+ stick.insertAdjacentHTML('afterbegin',`<div class="rim" aria-hidden="true">${icon('M8 14l4-4 4 4').repeat(4)}</div>`);
+ let finger=null,cx,cy,radius;
+ function center(){
+    finger=null;axis.x=axis.z=axis.power=0;
+    knob.style.transform='';stick.classList.remove('pushed','running')
+ }
+ function steer(e){
+    if(e.pointerId!==finger)return;
+    const dx=e.clientX-cx,dy=e.clientY-cy,length=Math.hypot(dx,dy);
+    const amount=Math.min(1,length/radius),power=Math.max(0,(amount-.11)/.89);
+    const x=dx/(length||1),z=dy/(length||1);
+    axis.x=power?x:0;axis.z=power?z:0;axis.power=power;
+    knob.style.transform='translate('+x*radius*amount+'px,'+z*radius*amount+'px)';
+    stick.classList.toggle('running',power>=.8);
+    if(power)start()
+ }
+ stick.onpointerdown=e=>{
+    e.preventDefault();if(finger!==null)return;
+    const r=stick.getBoundingClientRect();
+    cx=r.left+r.width/2;cy=r.top+r.height/2;radius=r.width*.345;
+    finger=e.pointerId;stick.setPointerCapture(finger);
+    stick.classList.add('pushed');steer(e)
+ };
+ stick.onpointermove=steer;
+ stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{if(e.pointerId===finger)center()};
+ return center
+}
+
 export function phoneControls({canvas,start,jump,look,zoom,closeNav,stop}){
  const body=document.body;
  const axis={x:0,z:0,y:0,power:0};
@@ -32,9 +62,8 @@ export function phoneControls({canvas,start,jump,look,zoom,closeNav,stop}){
    <div id="touchInfo">轻推慢走，推到底奔跑。滑动空白区域转向，双指缩放视角。</div>
  </aside>
  <div id="touchLocation" hidden></div>
- <div id="touchStick" role="group" aria-label="移动摇杆">
-   <div class="rim">${icon('M8 14l4-4 4 4')}${icon('M8 14l4-4 4 4')}${icon('M8 14l4-4 4 4')}${icon('M8 14l4-4 4 4')}</div>
-   <div id="touchKnob"></div><span>奔跑</span>
+ <div id="touchStick" class="controlStick" role="group" aria-label="移动摇杆">
+   <div id="touchKnob" class="stickKnob"></div><span>奔跑</span>
  </div>
  <button id="touchJump" aria-label="跳跃">${icon('M12 18V4m-7 7 7-7 7 7M6 21h12')}跳跃</button>
  <div id="touchAltitude"><button aria-label="上升">↑ 上升</button><button aria-label="下降">↓ 下降</button></div>
@@ -42,7 +71,7 @@ export function phoneControls({canvas,start,jump,look,zoom,closeNav,stop}){
 `;
  body.append(hud);
  body.classList.add('touchMode');
- const $=byId,stick=$('touchStick'),knob=$('touchKnob'),menu=$('touchMenu');
+ const $=byId,menu=$('touchMenu');
  const live=$('campusLive');
  hud.append($('laugh'),$('broom'));
  if(live){
@@ -51,39 +80,18 @@ export function phoneControls({canvas,start,jump,look,zoom,closeNav,stop}){
  }else for(const id of ['touchOnline','touchChat','touchAvatar'])$(id).hidden=true;
  $('touchWarp').append($('warp'));
  $('touchChoices').append($('stairPick'));
+ $('touchMore').before($('instantOpen'));
  $('touchOptions').prepend($('perspective'),$('walkNight'),$('walkFloor'));
  if(live)$('touchAvatar').after($('nearbyLaughs'));
  $('touchPlace').append($('walkPanel'));
  menu.append($('credit'));
  $('tourNote').textContent='选好目的地后开始导航，推动摇杆可接管移动';
- let finger=null,lift=null,cx,cy,radius,pinching=false;
+ let lift=null,pinching=false;
  const points=new Map();
- function center(){
-    finger=null;axis.x=axis.z=axis.power=0;
-    knob.style.transform='';stick.classList.remove('pushed','running')
- }
+ const center=bindStick($('touchStick'),axis,start);
  function reset(){
     center();lift=null;axis.y=0;points.clear();pinching=false
  }
- function steer(e){
-    if(e.pointerId!==finger)return;
-    const dx=e.clientX-cx,dy=e.clientY-cy,length=Math.hypot(dx,dy);
-    const amount=Math.min(1,length/radius),power=Math.max(0,(amount-.11)/.89);
-    const x=dx/(length||1),z=dy/(length||1);
-    axis.x=power?x:0;axis.z=power?z:0;axis.power=power;
-    knob.style.transform='translate('+x*radius*amount+'px,'+z*radius*amount+'px)';
-    stick.classList.toggle('running',power>=.8);
-    if(power)start()
- }
- stick.onpointerdown=e=>{
-    e.preventDefault();if(finger!==null)return;
-    const r=stick.getBoundingClientRect();
-    cx=r.left+r.width/2;cy=r.top+r.height/2;radius=r.width*.345;
-    finger=e.pointerId;stick.setPointerCapture(finger);
-    stick.classList.add('pushed');steer(e)
- };
- stick.onpointermove=steer;
- stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{if(e.pointerId===finger)center()};
  $('touchJump').onpointerdown=e=>{e.preventDefault();jump()};
  $('touchJump').onclick=e=>{if(!e.detail)jump()};
  Array.from($('touchAltitude').children).forEach((b,i)=>{
@@ -153,7 +161,7 @@ export function phoneControls({canvas,start,jump,look,zoom,closeNav,stop}){
     if(!e.target.closest('#touchMenu,#touchBar,#tourBox,#campusLive,#perfPanel'))close(true)
  });
  document.addEventListener('contextmenu',e=>{
-    if(!e.target.closest('input,textarea,#messages,a'))e.preventDefault()
+    if(!e.target.closest('input,textarea,#messages,a,#instantImage'))e.preventDefault()
  });
  let locationTimer,lastLocation;
  function announce(text){

@@ -7,6 +7,7 @@ import {loadPublicMap} from './map-cache.js';
 import {campusName,mapLabels,girlsNorth,girlsSouth,girlsWing} from './campus-names.js';
 import {phoneControls} from './mobile.js';
 import {mouseLook} from './mouse-look.js';
+import {instantCamera} from './instant.js';
 import {laughControl} from './laugh-control.js';
 let drawLive,mobile;
 import {surfaces} from './surfaces.js';
@@ -160,13 +161,15 @@ function motionSettings(moving){
 function redraw(moving=false){
  if(!model||inLayout)return;
  if(pending){cancelAnimationFrame(pending);pending=0}
- motionSettings(moving);
+ motionSettings(moving&&!photo.active);
  illuminate?.(night,section);
  sky.visible=camera===fly;scene.fog=sky.visible?mist:null;
  drawLive?.applyLocalLook();
  if(visit)player.world.setTrees(trees);
  const kick=visit&&!player.m.riding&&drawLive?.kickPose();
- const lens=visit?player.view(visit,fly,night,player.laughSince,drawLive?.onPitch(),kick):camera;
+ const follow=visit?player.view(visit,fly,night,player.laughSince,drawLive?.onPitch(),kick):camera;
+ const lens=photo.active?photo.camera:follow;
+ if(photo.active)player.root.visible=true;
  if(visit){
     const mode=el('perspective');
     const next=player.first?'第三人称':'第一人称';
@@ -177,10 +180,12 @@ function redraw(moving=false){
     if(player.cameraMoving||player.laughSince!=null||kick)scheduleView()
  }
  lens.updateMatrixWorld();
- drawLive?.(night);
+ drawLive?.(night,photo.active?photo:null);
  sky.position.copy(lens.position);
  const hopping=visibleSet?.(lens,section,reduced,visit?player.root:null);
- webgl.render(scene,lens);stats(moving);
+ if(photo.active)photo.render();
+ else webgl.render(scene,lens);
+ stats(moving);
  if(hopping&&!raf&&!document.hidden)scheduleView(false);
  if(section){
    for(const {el,node} of section.marks||[]){
@@ -445,6 +450,7 @@ wingPicker.onchange=()=>{chosenWing=wingPicker.value;wingPicker.blur();sliceFloo
 levelPicker.onchange=()=>{chosenLevel=Number(levelPicker.value);levelPicker.blur();sliceFloor()};
 function size(){
  webgl.setSize(innerWidth,innerHeight);fly.aspect=innerWidth/innerHeight;fly.updateProjectionMatrix();
+ if(photo.active)photo.layout();
  if(section)sliceFloor();else if(camera===fly)redraw();else frame(idx)
 }
 window.addEventListener('resize',size);
@@ -516,6 +522,17 @@ function halt(){
 }
 // Architectural stair walks. Free flight always remains available.
 let visit=null;
+const photo=instantCamera(webgl,scene,{
+ prepare(){
+   if(!visit||el('cover')||document.querySelector('dialog[open]'))return;
+   mobile?.close();
+   if(visit.guide)manualTakeover();
+   halt();
+   if(player.settling())startMoving();
+   return player
+ },
+ redraw,scheduleView
+});
 const stairPick=el('stairPick');
 stairPick.append(new Option('校园室外','campus'));
 const stairName=c=>c.k===32?(c.x<-140?girlsSouth+' · 共用西梯':girlsNorth+' · 共用东梯'):campusName(c.name)+' · '+c.desc;
@@ -888,6 +905,7 @@ function walkHud(){
 }
 function endWalk(){
  if(!visit)return;
+ photo.close(false);
  mobile?.close();
  broomUI(false);player.reset();showNav(false);toggle('fastWalk',false);document.body.classList.remove('outdoors');halt();visit=null;document.body.classList.remove('walking');groundHeight=grade();
  fly.fov=59;fly.updateProjectionMatrix();
@@ -1223,6 +1241,7 @@ window.addEventListener('focus',()=>{if(visit&&(visit.guide||player.settling()))
 document.addEventListener('visibilitychange',halt);
 window.addEventListener('keydown',e=>{
  if(!model||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable]')||e.isComposing)return;
+ if(visit&&e.code==='KeyI'&&!e.repeat){e.preventDefault();photo.open();return}
  if(visit&&player.m.riding&&(e.code==='Space'||e.code==='KeyE')){
     e.preventDefault();held.add(e.code);startMoving();return
  }

@@ -20,7 +20,7 @@ body.touchMode{
 .touchMode.flying #campusLive .bar,
 .touchMode.walking :is(#touchReturn,#touchLand),
 .touchMode.walking:not(.riding) #touchAltitude,
-.touchMode.flying:not(.walking) #touchBar :is(#touchOnline,#touchChat,#touchWarp,#touchNav,#touchMore),
+.touchMode.flying:not(.walking) #touchBar :is(#touchOnline,#touchChat,#touchWarp,#touchNav,#instantOpen,#touchMore),
 .touchMode.flying:not(.walking) :is(#touchJump,#laugh,#broom,#touchMenu,#touchLocation){display:none!important}
 .touchMode #touchBar{
  display:flex;position:fixed;top:var(--topEdge);left:var(--leftEdge);z-index:8;
@@ -44,22 +44,25 @@ body.touchMode{
 #touchBar #touchReturn{background:#157366}
 #touchStick,#touchJump,#touchAltitude{position:fixed;z-index:4;color:#fff}
 #touchStick{
- left:calc(var(--leftEdge) + clamp(12px,3vw,38px));bottom:calc(var(--bottomEdge) + clamp(9px,4vh,29px));
+ left:calc(var(--leftEdge) + clamp(12px,3vw,38px));bottom:calc(var(--bottomEdge) + clamp(9px,4vh,29px))
+}
+.controlStick{
+ touch-action:none;
  width:var(--stick);height:var(--stick);display:grid;place-items:center;border-radius:50%;
  background:radial-gradient(circle,#102d3d22 30%,#102d3d66 78%);border:2px solid #ffffff9e;
  box-shadow:0 3px 13px #0a212a38,inset 0 0 0 4px #0b26302b
 }
-#touchStick>*{pointer-events:none}
-#touchStick .rim{position:absolute;inset:0}
-#touchStick .rim svg{width:19%;height:19%;position:absolute;top:0;left:40.5%;transform-origin:50% 263%;stroke-width:2.4}
-#touchStick .rim svg:nth-child(2){transform:rotate(90deg)}
-#touchStick .rim svg:nth-child(3){transform:rotate(180deg)}
-#touchStick .rim svg:nth-child(4){transform:rotate(270deg)}
+.controlStick>*{pointer-events:none}
+.controlStick .rim{position:absolute;inset:0}
+.controlStick .rim svg{width:19%;height:19%;position:absolute;top:0;left:40.5%;transform-origin:50% 263%;stroke-width:2.4}
+.controlStick .rim svg:nth-child(2){transform:rotate(90deg)}
+.controlStick .rim svg:nth-child(3){transform:rotate(180deg)}
+.controlStick .rim svg:nth-child(4){transform:rotate(270deg)}
 #touchStick span{display:none;position:absolute;top:-31px;font-size:11px;background:#0e3a45df;color:#ffe598;border-radius:12px;padding:3px 9px}
 .walking #touchStick.running span{display:block}
-#touchKnob{width:43%;height:43%;border-radius:50%;background:linear-gradient(150deg,#ffffffed,#dcece9db);
+.stickKnob{width:43%;height:43%;border-radius:50%;background:linear-gradient(150deg,#ffffffed,#dcece9db);
  border:2px solid #fff;box-shadow:0 3px 9px #0b24335e;transition:transform .13s ease-out}
-#touchStick.pushed #touchKnob{transition:none}
+.controlStick.pushed .stickKnob{transition:none}
 #touchStick.running #touchKnob{border-color:#ffed9c;background:#ffda64}
 #touchJump,#touchAltitude{
  right:calc(var(--rightEdge) + clamp(20px,5vw,60px));bottom:calc(var(--bottomEdge) + clamp(24px,7vh,56px))
@@ -172,7 +175,7 @@ body.touchMode.walking #tourBox .tourLegend{display:flex}
  #touchJump{width:79px;bottom:calc(var(--bottomEdge) + 40px)}
  #touchStick{bottom:calc(var(--bottomEdge) + 22px)}
 }
-@media(max-width:400px){#touchBar svg{display:none}}
+@media(max-width:430px){#touchBar svg{display:none}}
 @media(max-width:360px),(min-width:571px) and (max-width:620px){
  #touchBar :is(button,label){padding:0 5px}
 }

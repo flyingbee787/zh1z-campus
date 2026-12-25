@@ -1,11 +1,217 @@
 // Run after start.py --build. Uses only a new loopback room.
-const {chromium}=require('playwright-core');
+const {chromium,devices}=require('playwright-core');
 const {spawn}=require('node:child_process');
 const assert=require('node:assert/strict');
 const {setTimeout:pause}=require('node:timers/promises');
 const {once}=require('node:events');
 const {createServer}=require('node:net');
 const base='http://127.0.0.1:18784/';
+async function testCameraStick(phone){
+   const stick=phone.locator('#instantStick'),frame=phone.locator('#instantFrame');
+   async function checkControls(){
+     const bar=await phone.locator('#miniBottom').boundingBox();
+     const joystick=await stick.boundingBox();
+     assert(joystick.y+joystick.height<=bar.y);
+     let edge=bar.x;
+     for(const id of ['zoneFar','zoneNear','miniShoot','miniOthers','miniBack']){
+       const button=await phone.locator('#'+id).boundingBox();
+       assert(button&&button.x>=edge&&button.y>=bar.y&&button.y+button.height<=bar.y+bar.height,id);
+       edge=button.x+button.width
+     }
+     assert(edge<=bar.x+bar.width)
+   }
+   await checkControls();
+   await phone.tap('#zoneNear');
+   await phone.tap('#miniOthers');
+   const box=await stick.boundingBox(),view=await frame.boundingBox();
+   assert(box.x+box.width<view.x);
+   const session=await phone.context().newCDPSession(phone);
+   const touch=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints});
+   const thumb={id:1,x:box.x+box.width/2,y:box.y+box.height/2};
+   const right={...thumb,x:thumb.x+box.width*.2};
+   const look={id:2,x:view.x+view.width/2,y:view.y+view.height/2};
+   const before=await frame.screenshot();
+   await touch('touchStart',thumb);
+   await touch('touchMove',right);
+   await phone.waitForSelector('#instantStick.pushed');
+   await pause(160);
+   await touch('touchStart',right,look);
+   await touch('touchMove',right,{...look,x:look.x+32});
+   await touch('touchEnd');
+   assert(!await stick.evaluate(s=>s.classList.contains('pushed')));
+   assert(!before.equals(await frame.screenshot()));
+   await touch('touchStart',thumb);
+   await touch('touchMove',right);
+   await phone.setViewportSize({width:390,height:844});
+   await phone.waitForSelector('#instantStick:not(.pushed)');
+   await touch('touchCancel');
+   await session.detach();
+   const portrait=await stick.boundingBox(),photo=await frame.boundingBox();
+   assert(portrait.y>=photo.y+photo.height);
+   await checkControls();
+   assert(await stick.isVisible());
+   await phone.setViewportSize({width:844,height:390});
+   await phone.waitForSelector('#instant:not(.stacked)');
+   // Wait for the rotated frame to reach the compositor before the next tap.
+   assert.deepEqual((await frame.boundingBox()).width,view.width);
+   await frame.screenshot();
+   assert.equal(await phone.getAttribute('#zoneNear','aria-pressed'),'true');
+   assert.equal(await phone.getAttribute('#miniOthers','aria-pressed'),'true')
+}
+async function testPhonePreview(phone){
+   const unexpected=[];
+   const onDownload=()=>unexpected.push('download'),onPopup=()=>unexpected.push('popup');
+   const onNavigate=frame=>unexpected.push(frame.url());
+   phone.on('download',onDownload);
+   phone.on('popup',onPopup);
+   phone.on('framenavigated',onNavigate);
+   const camera=await phone.waitForSelector('#instant[open]');
+   const hint=phone.locator('#instantPreview form span');
+   let photo;
+   for(const button of ['#miniShoot','#instantView','#miniShoot']){
+     await phone.tap(button);
+     if(!photo){
+       await phone.waitForSelector('#printCard.active');
+       assert(await phone.locator('#printCard').evaluate(card=>
+         card.getAnimations().some(a=>a.animationName==='eject')))
+     }
+     await phone.waitForSelector('#instantPreview[open]');
+     assert.equal(await phone.locator('#instantPreview').evaluate(el=>getComputedStyle(el).outlineStyle),'none');
+     assert(await phone.isHidden('#printStage'));
+     if(button==='#miniShoot'){
+       assert(await hint.isHidden());
+       assert(await phone.locator('#previewPaper').evaluate(paper=>
+         paper.getAnimations({subtree:true}).some(a=>a.animationName==='developTone')))
+     }else assert(await hint.isVisible());
+     await hint.waitFor();
+     const src=await phone.locator('#instantImage').evaluate(async img=>{
+       await img.decode();
+       const allowed=img.dispatchEvent(new Event('contextmenu',{bubbles:true,cancelable:true}));
+       return allowed&&img.src
+     });
+     assert.match(src,/^blob:/);
+     assert.equal(src===photo,button==='#instantView');
+     photo=src;
+     assert.equal(await phone.getAttribute('#instantSave','href'),null);
+     await phone.tap('#instantPreview button');
+     assert(await phone.isHidden('#instantPreview'));
+     assert(await phone.isHidden('#instantSave'));
+     assert(await phone.isHidden('#downloadHint'));
+     assert(await phone.isVisible('#instantView'));
+     assert(await camera.evaluate(node=>node.isConnected&&node.open));
+     assert.equal(await phone.getAttribute('#zoneNear','aria-pressed'),'true');
+     await phone.emulateMedia({reducedMotion:'reduce'})
+   }
+   await phone.emulateMedia({reducedMotion:'no-preference'});
+   phone.off('download',onDownload);
+   phone.off('popup',onPopup);
+   phone.off('framenavigated',onNavigate);
+   assert.deepEqual(unexpected,[])
+}
+async function testApplePreview(browser){
+   const phone=await browser.newPage({...devices['iPhone 13'],deviceScaleFactor:1});
+   await phone.goto(base);
+   await phone.waitForSelector('#cover',{state:'detached',timeout:90000});
+   await phone.tap('#touchBar #instantOpen');
+   await phone.tap('#zoneNear');
+   await testPhonePreview(phone);
+   await phone.tap('#miniBack');
+   assert.equal(await phone.getAttribute('#instantImage','src'),null);
+   assert(await phone.isVisible('#touchMore'));
+   await phone.close()
+}
+async function testInstant(desktop,phone){
+   await desktop.emulateMedia({reducedMotion:'reduce'});
+   await desktop.click('#chatBtn');
+   await desktop.locator('#words').pressSequentially('i 120j');
+   assert(await desktop.isHidden('#instant'));
+   await desktop.fill('#words','');
+   await desktop.click('#closeLive');
+   await desktop.keyboard.press('i');
+   await desktop.waitForSelector('#instant[open]');
+   assert(await desktop.isHidden('#instantStick'));
+   for(const key of ['2','b','h','j','Escape','f'])await desktop.keyboard.press(key);
+   assert(await desktop.isVisible('#miniShoot'));
+   assert(await desktop.isEnabled('#miniShoot'));
+   assert.equal(await desktop.getAttribute('#zoneFar','aria-pressed'),'true');
+   assert.equal(await desktop.getAttribute('#miniOthers','aria-pressed'),'false');
+   assert.equal(await desktop.locator('body.riding').count(),0);
+   await desktop.click('#zoneNear');
+   await desktop.keyboard.press('1');
+   assert.equal(await desktop.getAttribute('#zoneNear','aria-pressed'),'true');
+   await desktop.click('#miniOthers');
+   assert.equal(await desktop.getAttribute('#miniOthers','aria-pressed'),'true');
+   const download=desktop.waitForEvent('download');
+   await desktop.click('#zoneFar');
+   await desktop.keyboard.press('Space');
+   assert(await desktop.isDisabled('#miniShoot'));
+   assert.equal(await desktop.textContent('#instantStatus'),'');
+   assert(await desktop.isHidden('#instantSave'));
+   const file=await download;
+   assert.equal(await desktop.innerText('#downloadHint'),'没有自动下载？');
+   assert.equal((await desktop.innerText('#instantSave')).trim(),'手动下载');
+   assert.match(file.suggestedFilename(),/^Campus-instant-\d{8}-\d{6}\.png$/);
+   assert.equal(await file.failure(),null);
+   // Decode the actual export, verify its border and compare against the
+   // developed image at several heights to catch blank or upside-down shots.
+   const valid=await desktop.evaluate(async()=>{
+     const image=await createImageBitmap(await (await fetch(document.querySelector('#instantSave').href)).blob());
+     const canvas=document.createElement('canvas');
+     canvas.width=image.width;canvas.height=image.height;
+     const ctx=canvas.getContext('2d'),print=document.querySelector('#printPhoto');
+     ctx.drawImage(image,0,0);
+     const mm=image.width/54;
+     if(image.height!==86*mm||print.width!==46*mm||print.height!==62*mm)return false;
+     if(ctx.getImageData(2*mm,2*mm,1,1).data[0]<230)return false;
+     const data=ctx.getImageData(4*mm,6*mm,print.width,print.height).data;
+     const source=print.getContext('2d').getImageData(0,0,print.width,print.height).data;
+     const reds=[];
+     for(let y=mm;y<print.height;y+=mm){
+       const i=4*(y*print.width+print.width/2);
+       if(data[i]!==source[i])return false;
+       reds.push(data[i])
+     }
+     return Math.max(...reds)-Math.min(...reds)>20
+   });
+   assert(valid);
+   const manual=desktop.waitForEvent('download');
+   await desktop.click('#instantSave');
+   const retry=await manual;
+   assert.equal(retry.suggestedFilename(),file.suggestedFilename());
+   assert.equal(await retry.failure(),null);
+   await desktop.click('#printCard');
+   assert(await desktop.isHidden('#printStage'));
+   assert(await desktop.isHidden('#instantDownload'));
+   await desktop.keyboard.down('w');
+   await desktop.keyboard.press('i');
+   // The OS can repeat a held movement key after returning to the walk.
+   await desktop.evaluate(()=>{
+     window.repeatedMove=false;
+     window.addEventListener('keydown',e=>{if(e.code==='KeyW')window.repeatedMove=true},{once:true})
+   });
+   await desktop.keyboard.down('w');
+   await desktop.keyboard.up('w');
+   assert.equal(await desktop.evaluate(()=>window.repeatedMove),false);
+   assert(await desktop.isVisible('#instantOpen'));
+   await desktop.emulateMedia({reducedMotion:'no-preference'});
+   assert(await phone.isHidden('#touchMenu'));
+   await phone.tap('#touchBar #instantOpen');
+   await testCameraStick(phone);
+   await testPhonePreview(phone);
+   assert.equal(await phone.getAttribute('#miniOthers','aria-pressed'),'true');
+   const unexpected=[];
+   phone.on('download',file=>unexpected.push(file.suggestedFilename()));
+   await phone.tap('#miniShoot');
+   await phone.tap('#miniBack');
+   assert(await phone.isVisible('#touchMore'));
+   assert(await phone.isVisible('#touchStick'));
+   await phone.tap('#touchBar #instantOpen');
+   assert(await phone.isVisible('#instantStick'));
+   assert(await phone.isEnabled('#miniShoot'));
+   assert(await phone.isHidden('#printStage'));
+   await phone.tap('#miniBack');
+   return unexpected
+}
 function seenAppearance(socket,name,character,kit){
  return socket.waitForEvent('framereceived',{timeout:8000,predicate:({payload})=>{
    if(typeof payload!=='string')return false;
@@ -75,6 +281,7 @@ async function main(){
    const [desktop,phone]=pages;
    for(const p of pages)await p.waitForFunction(()=>parseInt(document.getElementById('liveCount').textContent)===2);
    assert(await phone.isVisible('#touchBar #warp'));
+   const cancelledDownloads=await testInstant(desktop,phone);
    for(const p of pages){
      for(const [key,label] of [['senior','藤廊'],['portico','图书馆'],['dormDeck','门楼阳台'],['theater','梦想剧场'],['clinic','校医室'],['diningGate','二饭堂（二饭） · 正门'],['diningGallery','二楼外廊'],['quad',' · 内院'],['quadstairs','回转梯'],['quadwash','洗漱区']]){
        await p.evaluate(key=>location.hash=key,key);
@@ -151,6 +358,10 @@ async function main(){
    assert.equal(await niulai.getAttribute('aria-pressed'),'true');
    assert.equal(await trackUniform.getAttribute('aria-pressed'),'true');
    assert.deepEqual(errors,[]);
+   assert.deepEqual(cancelledDownloads,[]);
+   await testApplePreview(b);
+   console.log('PASS iPhone inline preview, reopen and reshoot without download or navigation');
+   console.log('PASS instant camera, PNG, cancelled mobile shot');
    console.log('PASS desktop + mobile, character migration, switching, tap / hold audio, nearby sound, saved appearance, chat, no external requests')
  }finally{
    await b?.close();
