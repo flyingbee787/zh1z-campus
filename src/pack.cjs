@@ -3,7 +3,8 @@ const esbuild=require('../work/node_modules/esbuild');
 const read=p=>fs.readFileSync(path.join(__dirname,p),'utf8');
 const html=read('template.html')
   .replace('initial-scale=1"', 'initial-scale=1,viewport-fit=cover"')
-  .replace('</style>',()=>read('mobile.css')+'\n</style>');
+  .replace('</style>',()=>read('mobile.css')+'\n'+read('instant.css')+'\n</style>')
+  .replace('<!-- instant -->',()=>read('instant.html'));
 const ways=JSON.parse(read('site.json')).ways;
 const bend=JSON.parse(read('ground.json')).theaterBend;
 if(bend)ways[19].points.splice(-8,4,...bend);

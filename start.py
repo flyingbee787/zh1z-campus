@@ -101,7 +101,7 @@ def main():
     run("node", "src/pack.cjs")
     if args.check:
         run("node", "work/test-map.cjs")
-        for test in ["football", "appearance", "chat"]:
+        for test in ["football", "appearance", "chat", "conversations"]:
             run(PY, "-B", "online/test_" + test + ".py")
     elif not args.build:
         for port in (18784, 18785):

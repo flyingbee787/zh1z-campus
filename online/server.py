@@ -100,6 +100,12 @@ def emit(packet, recipients=None):
     broadcast([c for c in clients if not c.transport.is_closing()], packet)
 
 
+conversations = None
+if os.getenv("CAMPUS_PRIVATE") == "1":
+    from conversations import Conversations
+    conversations = Conversations(players, emit, encode, blocked_chat)
+
+
 def roster():
     global peak
     peak = max(peak, len(players))
@@ -208,6 +214,8 @@ def refresh_moderation():
             except ValueError:
                 asyncio.create_task(ws.close(1008))
             else:
+                if conversations:
+                    conversations.rename(ws)
                 changed = True
     if changed:
         roster()
@@ -264,6 +272,8 @@ async def handle(ws):
         uid = next(i for i in range(1, LIMIT+1) if i not in used)
         p = players[ws] = Player(uid, name, color, addr, kit=kit)
         features = ["football-v1"] if pitch else []
+        if conversations:
+            features.append("private-v1")
         emit(encode("self", uid, "pose-v2", "uniform-v1", "outfit-v2", *features, "broom-v1", "characters-v1"), [ws])
         roster()
         tokens, stamp = 36, time.monotonic()
@@ -302,6 +312,10 @@ async def handle(ws):
                 p.character = character
                 p.edited = now
                 roster()
+                if conversations:
+                    conversations.rename(ws)
+            elif op == "private" and conversations:
+                conversations.handle(ws, args, now)
             elif op == "say" and len(args) == 2 and args[0] in ("all", "near") and isinstance(args[1], str):
                 if now - p.chatted < 2:
                     emit(encode("slow"), [ws])
@@ -324,6 +338,8 @@ async def handle(ws):
         await ws.close(1008)
     finally:
         if players.pop(ws, None):
+            if conversations:
+                conversations.disconnect(ws, time.monotonic())
             if pitch:
                 pitch.watchers.discard(ws)
                 if not players:
@@ -356,6 +372,8 @@ async def main():
                     continue
                 pitch.publish(players, emit, encode)
             tick += 1
+            if conversations and tick % 10 == 0:
+                conversations.expire(time.monotonic())
             if time.monotonic() >= report_at:
                 print(f"room online={len(players)} limit={LIMIT} peak={peak} full_attempts={full_attempts}", flush=True)
                 peak, full_attempts = len(players), 0

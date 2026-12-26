@@ -154,7 +154,7 @@ export function thirdPerson(scene,{world,actor,motor}){
     easing=arm!==span||camera.fov!==targetFov||indoorMix!==targetMix||shoulder!==desiredSide;
     return camera
  }
- return {world,motor,reset,jump:motor.jump,view,m,root,camera,setAppearance:actor.setAppearance,
+ return {world,shadow,motor,reset,jump:motor.jump,view,m,root,camera,setAppearance:actor.setAppearance,
     get first(){return first},
     get cameraMoving(){return easing},
     toggleView(){

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {createInbox} from './inbox.js';
 import {characterId,characterOptions,createAvatar,defaultCharacter,disposeAppearance} from './characters.js';
 import {colors,kits,reactions,hex,panel} from './live-panel.js';
 import {football} from './football.js';
@@ -70,6 +71,9 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
  }
  let enabled=!preview&&saved.enabled!==false,ws,id=0,retry=0,attempts=0,unread=0,last='',lastAt=0,toastTimer,editTimer;
  let active='look',localCharacter,localTint=-1,localKit=-1,paused=false;
+ const inbox=createInbox({people,muted,send,toast,roster,chat:()=>tab('chat'),
+    visible:()=>!card.hidden&&active==='chat',count:()=>unread,
+    read:()=>{unread=0},self:()=>id,refresh});
  function save(){
     dyes[dyeSlot(character)]=color;
     try{localStorage.setItem(storageKey,JSON.stringify({name,color,kit,character,enabled,dyes}))}catch{}
@@ -104,7 +108,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
     $('liveToast').hidden=true;
     card.scrollTop=0;
     if(key==='chat'){
-       unread=0;$('unread').textContent='';$('messages').scrollTop=$('messages').scrollHeight
+       inbox.enter()
     }
  }
  function toast(text){
@@ -178,7 +182,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
  };
  $('sendChat').onsubmit=e=>{
     e.preventDefault();const text=$('words').value.trim();
-    if(id&&text&&send('say',$('scope').value,text))$('words').value=''
+    if(!inbox.privateMode&&id&&text&&send('say',$('scope').value,text))$('words').value=''
  };
  function roster(){
     $('roster').replaceChildren();
@@ -187,7 +191,9 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
        line.className='row';dot.style.background=hex(p.color);
        line.append(dot,p.name);
        b.textContent=key===id?'我':muted.has(key)?'取消屏蔽':'屏蔽';b.disabled=key===id;
-       b.onclick=()=>{if(muted.has(key))muted.delete(key);else muted.add(key);roster();refresh()};
+       if(key!==id)inbox.addInvite(line,key);
+       b.onclick=()=>{if(muted.has(key))muted.delete(key);else muted.add(key);
+          inbox.block(key,muted.has(key));roster();refresh()};
        line.append(b);$('roster').append(line)
     }
     if(!people.size)$('roster').textContent='暂未加入公共校园'
@@ -199,7 +205,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
     characters.delete(key)
  }
  function clear(){
-    nearby.silence();
+    inbox.disconnect();nearby.silence();
     field?.clear();
     crowd?.hide();
     for(const key of characters.keys())remove(key);
@@ -236,6 +242,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
        if(dirty)refresh();return
     }
     const [op,a,b,c,d,...features]=JSON.parse(data);
+    if(op==='private'){inbox.receive(a,b,c,d,...features);return}
     if(op==='fieldExit'){field?.clear();refresh();return}
     if(op==='ballEvent'){field?.event(a,b,c);return}
     if(op==='strike'){
@@ -249,6 +256,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
     if(op==='miss'){field?.miss();return}
     if(op==='self'){
        brooms=features.includes('broom-v1');
+       if(features.includes('private-v1'))inbox.start();
        if(features.includes('football-v1')&&document.body.dataset.sport){
           field??=football(scene,getPlayer,send,refresh,canvas);
           send('football')
@@ -269,18 +277,19 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
              name=n;hint('昵称重复，已分配 '+n,true);look()
           }
        }
-       status('在线');roster();refresh();return
+       status('在线');roster();inbox.peopleChanged();refresh();return
     }
     if(op==='slow'){$('chatNote').textContent='发送太快，请稍等两秒';return}
     const p=people.get(a);if(!p||muted.has(a))return;
     if(op==='say'){
        const row=document.createElement('p'),author=document.createElement('b'),log=$('messages');
        author.textContent=(b==='near'?'附近':'全服')+' · '+p.name+' ';
+       if(a!==id)inbox.link(author,a);
        const atEnd=log.scrollHeight-log.scrollTop-log.clientHeight<12;
        row.append(author,c);log.append(row);if(log.childElementCount>60)log.firstChild.remove();
        $('chatNote').textContent='';
        if(atEnd||a===id)log.scrollTop=log.scrollHeight;
-       if(card.hidden||active!=='chat'){$('unread').textContent=String(++unread);toast(p.name+' · '+c)}
+       if(card.hidden||active!=='chat'||inbox.privateMode){unread++;inbox.badge();toast(p.name+' · '+c)}
     }
     if(op==='emote'){
        p.emoji=reactions[b];p.until=performance.now()+2600;
@@ -356,14 +365,35 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
  draw.kickPose=()=>field?.pose();
  draw.onPitch=()=>field?.active();
  return draw;
- function draw(night){
+ // Only arrange coincident arrivals in the viewfinder. Check the path
+ // at foot and body height so the second row cannot cross a hedge or wall.
+ function photoSpot(world,origin,yaw,i,places){
+    const up=new T.Vector3(0,1,0),side=i%2?-1:1;
+    for(const z of [0,.48,-.48,.96,-.96]){
+       for(const sign of [side,-side]){
+          const delta=new T.Vector3(sign*(.82+.78*Math.floor(i%6/2)),0,z+Math.floor(i/6)).applyAxisAngle(up,yaw);
+          const point=origin.clone().add(delta);
+          if(places.some(p=>p.distanceToSquared(point)<.55))continue;
+          const y=world.ground(point,1.25);
+          if(Math.abs(y-origin.y)>.16)continue;
+          const reach=delta.length()+.29;
+          delta.normalize();
+          if([.23,.72,1.14].some(h=>world.distance(origin.clone().addScaledVector(up,h),delta,reach)<reach))continue;
+          point.y=y;places.push(point);
+          return point.clone().sub(origin)
+       }
+    }
+    return new T.Vector3()
+ }
+ function draw(night,photo){
     const player=getPlayer(),now=performance.now(),dt=Math.min(.12,(now-then)/1000);then=now;
     const here=walking()?player.root.position:null;
     nearby.mix(people,muted,id,here?player:null,now);
     field?.draw(here,now,dt,night);
     for(const o of characters.values())o.group.visible=false;
-    if(!here){crowd?.hide();return}
-    frustum.setFromProjectionMatrix(projection.multiplyMatrices(player.camera.projectionMatrix,player.camera.matrixWorldInverse));
+    if(!here||photo?.hideOthers){crowd?.hide();return}
+    const lens=photo?.camera??player.camera;
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse));
     const onPitch=field?.active();
     if(onPitch){crowd??=pitchCrowd(scene);crowd.start(dt)}
     else crowd?.hide();
@@ -384,6 +414,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
     }
     near.sort((a,b)=>a[1].metric-b[1].metric);
     near.length=Math.min(near.length,onPitch?crowd.limit:15);
+    const places=[];
     let slot=0,rank=0,created=0;
     for(const [key,p] of near){
        let o=characters.get(key);
@@ -429,7 +460,15 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
        const distance=p.target.distanceTo(here);
        const dest=p.target.clone();
        // Fan out overlapping arrivals visually without changing anyone's physics.
-       if(distance<.68){
+       if(photo&&distance<.68&&!p.air&&!p.riding){
+          const i=slot++;
+          if(o.session!==photo.session||o.slot!==i||!o.spot||o.origin.distanceToSquared(here)>.01){
+             o.session=photo.session;o.slot=i;o.origin=here.clone();o.offset=null;
+             o.spot=photoSpot(player.world,here,player.camera.rotation.y,i,places);
+             group.position.copy(here).add(o.spot)
+          }else places.push(here.clone().add(o.spot));
+          dest.copy(here).add(o.spot)
+       }else if(distance<.68){
           const i=slot++;
           if(!o.offset||o.slot!==i){
              o.slot=i;
@@ -452,7 +491,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
        const emoji=laughing?(p.character==='niulai'?'📣':'😂'):now<p.until?p.emoji:'';
        const tag=p.name+'/'+p.color+emoji;
        if(tag!==o.tag){label.draw(p.name,p.color,emoji);o.tag=tag}
-       label.sprite.visible=distance<36;
+       label.sprite.visible=!photo&&distance<36;
        label.sprite.scale.set(1.5,.235,1).multiplyScalar(Math.max(1,distance/5.5))
     }
     if(onPitch){
