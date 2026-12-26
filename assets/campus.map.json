@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "mapId": "zhyz-meihua",
-  "revision": "e2578ae9784ffdac374c8614b2d1af528b7d1207eb4aa99d1bbe5ad777b49fc9",
+  "revision": "e4777d001ac62aec5f6b2f245c32fef534d1ab1e6cf1be0ef37d4187fb53dbd0",
   "geometry": "campus.glb",
-  "sha256": "fffea98764ad63f8b68f1e5270525ed65a61f56f92fcf68517fa3dfd8ed9e90a",
+  "sha256": "0ef00cb64b47e1f6f4312c51cff1f4196cdcb9442eb4817bb9af590b08d835d7",
   "units": "m",
   "up": "+Y",
   "killY": -6,
@@ -255,7 +255,7 @@
       "name": "体育馆台阶",
       "position": [
         -135.12,
-        5.3,
+        5.35,
         -280.84
       ],
       "lookAt": [

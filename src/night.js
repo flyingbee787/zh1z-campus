@@ -209,8 +209,9 @@ if(nightOn){
 `;
 
 function connect(m,uniforms,batched){
- const old=m.onBeforeCompile,cache=m.customProgramCacheKey();
- m.customProgramCacheKey=()=>cache+'-moon-'+(batched?'batch':'single');
+ const old=m.onBeforeCompile,cacheKey=m.customProgramCacheKey,cache=cacheKey.call(m);
+ m.customProgramCacheKey=()=>(cacheKey===T.Material.prototype.customProgramCacheKey?cache:cacheKey.call(m))+
+    '-moon-'+(batched?'batch':'single');
  m.onBeforeCompile=(s,renderer)=>{
     old.call(m,s,renderer);
     Object.assign(s.uniforms,uniforms,{singleRole:{value:lightType(m.name)}});
@@ -225,7 +226,8 @@ function connect(m,uniforms,batched){
       campusWorld=vec3(fixedPoint.x,-fixedPoint.z,fixedPoint.y);
       vRole=${batched?'coating.w':'singleRole'};
     `);
-    s.fragmentShader=vary+'uniform bool nightOn; uniform highp sampler3D lightGrid; uniform highp sampler2DArray roomGrid;\n'+s.fragmentShader.replace('#include <opaque_fragment>',lighting+'\n#include <opaque_fragment>');
+    const code=s.uniforms.waterTime?lighting.replace('role==7.','role==7.&&!waterTop'):lighting;
+    s.fragmentShader=vary+'uniform bool nightOn; uniform highp sampler3D lightGrid; uniform highp sampler2DArray roomGrid;\n'+s.fragmentShader.replace('#include <opaque_fragment>',code+'\n#include <opaque_fragment>');
  };
  m.needsUpdate=true
 }

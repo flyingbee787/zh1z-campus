@@ -31,8 +31,9 @@ export function indoorAt(p,current=null){
  let best=null,cost=Infinity;
  for(const b of buildings.values()){
    const c=b.cores[0];
-   if(Math.abs(c.z-p[2])>.41&&c.k!==current?.k)continue;
-   const h=b.surface(p[0],p[1],c.k===current?.k?p[2]:c.z);
+   const returnDoor=c.theater?.rear&&p[1]>=0&&p[1]<=5.35;
+   if(Math.abs(c.z-p[2])>.41&&c.k!==current?.k&&!returnDoor)continue;
+   const h=b.surface(p[0],p[1],c.k===current?.k||returnDoor?p[2]:c.z);
    if(h===null||Math.abs(h-p[2])>.43)continue;
    for(const t of b.cores){
      if(t.start&&p[2]<t.z+t.step*t.start-.1)continue;
@@ -160,7 +161,16 @@ function portal(c){
 }
 export function travel(from,c,goal,stop='0'){
  const dest=goal?.k?goal:null;
- if(c&&c.k===dest?.k)return {points:plan(routeGraph(c),from,stop),entry:0,leave:0};
+ if(c&&c.k===dest?.k){
+   if(parseInt(stop,10)>=c.n&&dest.landingOnly){
+     const level=String(c.n-1);
+     const a=plan(routeGraph(c),from,level);
+     if(!a.length)return null;
+     const b=plan(routeGraph(dest),a.at(-1),stop);
+     return b.length?{points:joinPaths(a,b),entry:a.length-1,leave:a.length-1,source:c,arrival:dest}:null
+   }
+   return {points:plan(routeGraph(c),from,stop),entry:0,leave:0}
+ }
  const route=overpass(c,dest,from,parseInt(stop,10));
  if(route){
    const {source,dest:end,i,line,mid}=route;
@@ -170,7 +180,11 @@ export function travel(from,c,goal,stop='0'){
      if(c!==source){
         const rise=plan(routeGraph(c),from,level);
         a=joinPaths(rise,plan(routeGraph(source),rise.at(-1),level))
-     }else a=plan(routeGraph(source),from,level)
+     }else{
+        // A corridor can meet the bridge at the opposite end from its only stair.
+        const g=routeGraph(source),end=g.targets[level+'hallEnd'];
+        a=plan(g,from,end&&dist(end,line[0])<.1?level+'hallEnd':level)
+     }
    }
    const cross=joinPaths(a,line),b=plan(routeGraph(end),line.at(-1),stop);
    if(b.length)return {points:joinPaths(cross,b),entry:cross.length-1,leave:a.length-1,
@@ -180,8 +194,12 @@ export function travel(from,c,goal,stop='0'){
  // The first dining hall has separate ground approaches for the hall
  // and the open stair, both on the west pavement.
  const useDoor=c?.entry&&(c.k!==35||(Math.abs(from[2]-c.z)<.1&&from[1]>49));
- const leave=useDoor?plan(routeGraph(c),from,'0gate'):c?plan(routeGraph(c),from,'0'):[from];
- const origin=dest?.entry&&(dest.k!==35||(parseInt(stop,10)===0&&String(stop)!=='0'))?'0gate':'0';
+ const nearRear=(building,p)=>building?.theater?.rear&&
+   dist(p,building.theater.rear.entry)<dist(p,routeGraph(building).targets['0gate']);
+ const outsideGoal=dest?routeGraph(dest).targets['0gate']||routeGraph(dest).targets[0]:goal.p;
+ const exitDoor=nearRear(c,outsideGoal)?'0rearEntry':'0gate';
+ const leave=useDoor?plan(routeGraph(c),from,exitDoor):c?plan(routeGraph(c),from,'0'):[from];
+ const origin=nearRear(dest,from)?'0rearEntry':dest?.entry&&(dest.k!==35||(parseInt(stop,10)===0&&String(stop)!=='0'))?'0gate':'0';
  const arrive=dest?plan(routeGraph(dest),routeGraph(dest).targets[origin],stop):[goal.p];
  if(!arrive.length||!leave.length)return null;
  // Keep the west approach on the sloping path instead of taking the

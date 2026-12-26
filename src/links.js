@@ -105,6 +105,7 @@ export function overpass(c,dest,from,floor){
     const end=net.door.get(dest.k);if(!end)continue;
     if(here<.09&&floor===0&&!net.grade)continue;
     const start=net.door.get(c.k);
+    if(net.i>=c.n&&c!==start.core)continue;
     const part=reach(net,from,dest.k);
     // Both library links have the same building IDs. Prefer the current
     // bridge, then the specified staircase and the closest available floor.

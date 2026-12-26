@@ -78,6 +78,11 @@ export function graph(c){
     const z=c.z+i*c.step,h=c.step;
     const root=c.broad?[...c.roots[i],z]:pt(shaft,0,1.34,z);
     nodes.push(root);targets[i]=root;
+    if(c.restBay){
+       const end=follow(root,pt(c.restBay,0,1.34,z));
+       targets[i+'hallEnd']=end;
+       follow(end,pt(c.restBay,0,-c.restBay.depth+.85,z))
+    }
     if(i){
       let arrival=targets[i+'top'];
       if(i===c.start){
@@ -97,7 +102,7 @@ export function graph(c){
     if(c.facility){
        if(c.entry&&!i)targets['0gate']=[...c.entry,z];
        if(floorGrid(c,i))for(const [k,[p]] of Object.entries(c.destinations?.[i]||c.spots))targets[i+k]=[...p,c.theater?theaterHeight(c,i,...p):z]
-    }else{
+    }else if(c.landingOnly!==i+1){
        for(const [x,y] of shaft.wash)p=follow(p,[x,y,z]);
        targets[i+'wash']=p;
        const w=washes[c.wc];
@@ -252,6 +257,12 @@ function gymPlan(c,from,goal){
 // Keep wayfinding and the walk surface on the same step profile.
 function theaterHeight(c,i,x,y){
  const h=c.z+c.step*i;
+ const rear=c.theater.rear;
+ if(rear&&i===0&&x>10.55&&x<12.26&&y<0){
+    const [a,b]=rear.passage;
+    return h+(rear.lower-h)*clamp((y-a)/(b-a),0,1)
+ }
+ if(rear&&y>=0&&i<2)return i?rear.upper:rear.lower;
  if(i>1||x<11.65)return h;
  const a=c.theater,[start,depth,rise,count]=a.tiers[i];
  if(i===0&&y<a.stageEdge+a.stageRun)
@@ -264,6 +275,7 @@ function theaterPath(c,i,points){
  const [first,depth,,count]=tiers[i];
  const edges=[first-depth/2,first+depth*(count-.5)];
  if(i===0)edges.unshift(stageEdge,stageEdge+stageRun);
+ if(i===0&&c.theater.rear)edges.push(...c.theater.rear.passage);
  const path=[points[0]];
  for(let j=1;j<points.length;j++){
     const a=points[j-1],b=points[j],dy=b[1]-a[1];
@@ -276,9 +288,45 @@ function theaterPath(c,i,points){
  }
  return path
 }
+// Centreline between the two rear landings. The auditorium tiers end at
+// different offsets above each floor, so the front stair profile won't fit.
+function rearFlight(r){
+ const [l,h]=r.run,entry=r.turn[1],exit=r.back[1],middle=r.turn[2];
+ return [r.landing,[l,entry,r.lower],[h,entry,middle],r.turn,r.back,
+         [h,exit,middle],[l,exit,r.upper],r.gallery]
+}
+function rearRoute(c,src,dst,i,j,from,goal){
+ const r=c.theater.rear,line=rearFlight(r);
+ if(i)line.reverse();
+ const a=src.path(from,line[0]),b=dst.path(line.at(-1),goal);
+ if(!a.length||!b.length)return [];
+ return joinPaths(theaterPath(c,i,a),line,theaterPath(c,j,b))
+}
+// Manual takeover can start a new route halfway up the return flight.
+function leaveRearStair(g,from,target){
+ const r=g.core.theater.rear,line=rearFlight(r);
+ if(from[0]<=r.landing[0]+.08||from[0]>r.turn[0]+1||
+    from[1]<.48||from[1]>6.16||from[2]<r.lower-.2||from[2]>r.upper+.2)return null;
+ if(target[0]==='0')line.reverse();
+ let best=Infinity,foot,index;
+ for(let i=1;i<line.length;i++){
+    const a=line[i-1],v=line[i].map((x,j)=>x-a[j]);
+    const along=v.reduce((s,x,j)=>s+x*(from[j]-a[j]),0);
+    const p=lerp(a,line[i],clamp(along/v.reduce((s,x)=>s+x*x,0),0,1));
+    const d=dist(p,from);
+    if(d<best){best=d;index=i;foot=p}
+ }
+ if(best>1.5)return null;
+ const tail=plan(g,line.at(-1),target);
+ return tail.length?joinPaths([from,foot],line.slice(index),tail):[]
+}
 export function plan(g,from,target){
  const c=g.core,goal=g.targets[target];
  if(!goal)return [];
+ if(c.theater?.rear){
+    const via=leaveRearStair(g,from,target);
+    if(via)return via
+ }
  const wash=washes[c.wc];
  if(wash?.courtWash){
     // Resolve the aisle before projecting onto the graph. This keeps paths out
@@ -336,7 +384,13 @@ export function plan(g,from,target){
  if(!start.length||!end.length)return [];
  const middle=stairPath(g,start.at(-1),toFloor?String(j):target);
  if(!middle.length)return [];
- return [...start,...middle.slice(1),...end.slice(1)].filter((p,i,a)=>!i||dist(p,a[i-1])>.001)
+ const primary=[...start,...middle.slice(1),...end.slice(1)].filter((p,i,a)=>!i||dist(p,a[i-1])>.001);
+ if(c.theater?.rear&&onFloor&&toFloor&&i+j===1&&i!==j){
+    const alt=rearRoute(c,src,dst,i,j,from,goal);
+    const length=ps=>ps.slice(1).reduce((s,p,k)=>s+dist(ps[k],p),0);
+    if(alt.length&&length(alt)<length(primary))return alt
+ }
+ return primary
 }
 function broadHeight(c,x,y,prev){
  const z=c.z,m=z+c.step,t=m+c.step,mid=(m+t)/2;
@@ -437,6 +491,13 @@ export function makeSurface(c){
             if(h!==null)return h
         }
         const floor=Math.round((z-c.z)/c.step);
+        const rear=c.theater?.rear;
+        if(rear&&x>=rear.landing[0]&&x<=rear.turn[0]+.91&&y>.43&&y<6.13){
+           const [a,b]=rear.run;
+           const t=clamp((x-a)/(b-a),0,1),m=rear.turn[2];
+           const h=m+(1-t)*((y<3.28?rear.lower:rear.upper)-m);
+           if(Math.abs(h-prev)<.34)return h
+        }
         if(c.theater&&floorGrid(c,floor)?.inside(x,y)){
            const h=theaterHeight(c,floor,x,y);
            if(Math.abs(h-prev)<.31)return h
@@ -448,6 +509,7 @@ export function makeSurface(c){
     }
     for(const t of cs){
        if(t.start&&prev<t.z+t.start*t.step-.1)continue;
+       if(t.n<c.n&&prev>t.z+(t.n-1)*t.step+.25)continue;
        const [u,v]=local(t,x,y);
        if(t.transverse&&Math.abs(u)<1.735){
           const {front,rear,end,reach}=t.transverse;
@@ -478,6 +540,11 @@ export function makeSurface(c){
     }
     if(!level||c.facility)return null;
     const floor=Math.round((z-c.z)/c.step);
+    if(c.landingOnly===floor+1)return null;
+    if(c.restBay){
+       const [u,v]=local(c.restBay,x,y);
+       if(Math.abs(u)<1.38&&v> -c.restBay.depth+.45&&v<2.27)return z
+    }
     if(k===29&&floor===4&&onTerrace(x,y))return 17.911;
     if(upper&&floor===2){
         const [dx,dy]=local(upper,x,y);
