@@ -35,14 +35,25 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
  const download=el('instantDownload'),save=el('instantSave');
  const preview=el('instantPreview'),previewImage=el('instantImage'),view=el('instantView');
  const previewPaper=el('previewPaper');
- let photoURL,mobile,hideSelf=false,session=0,skip;
- function self(value){
-   hideSelf=value;
-   el('miniSelf').textContent=value?'显示自己':'隐藏自己';
-   el('miniSelf').setAttribute('aria-pressed',value);
+ let photoURL,mobile,session=0,skip;
+ const display=el('miniDisplay'),options=el('miniRight'),settings=el('miniSettings');
+ function showOptions(open){
+   options.hidden=!open;
+   display.setAttribute('aria-expanded',open)
+ }
+ display.onclick=()=>showOptions(options.hidden);
+ dialog.addEventListener('pointerdown',e=>{
+   if(!options.hidden&&!settings.contains(e.target))showOptions(false)
+ },true);
+ dialog.addEventListener('focusin',e=>{
+   if(!options.hidden&&!settings.contains(e.target))showOptions(false)
+ });
+ const showSelf=el('miniSelf'),showOthers=el('miniOthers'),showIds=el('miniIds');
+ function updateVisibility(){
+   showIds.closest('label').hidden=!showOthers.checked;
    scheduleView()
  }
- el('miniSelf').onclick=()=>self(!hideSelf);
+ options.onchange=updateVisibility;
  el('skipPrint').onclick=el('skipPreview').onclick=previewImage.onclick=()=>skip?.();
  function showPreview(){
    if(!photoURL||preview.open)return;
@@ -57,7 +68,7 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
  const keys=new Set(),captured=new Set(),pointers=new Map(),delta=new T.Vector3();
  const stick=el('instantStick'),axis={x:0,z:0,power:0};
  const centerStick=bindStick(stick,axis,startMoving);
- let film,near=false,hideOthers=false,shoot=false;
+ let film,near=false,shoot=false;
  let last,animation,shot=0;
  function layout(){
    // The stick and the fingers on the viewfinder use screen coordinates.
@@ -101,12 +112,6 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
    dialog.classList.toggle('closeup',near);
    scheduleView()
  }
- function others(value){
-   hideOthers=value;
-   el('miniOthers').textContent=value?'显示他人':'隐藏他人';
-   el('miniOthers').setAttribute('aria-pressed',value);
-   scheduleView()
- }
  function open(){
    if(dialog.open)return;
    const player=prepare();
@@ -130,12 +135,14 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
      '摇杆移动机位　拖动转向　双指平移或捏合':'WASD 移动　拖动转向　空格拍照';
    dialog.showModal();
    if(!mobile)shutter.focus({preventScroll:true});
-   zone(false);self(false);others(false);layout();redraw()
+   showSelf.checked=showOthers.checked=showIds.checked=true;
+   updateVisibility();zone(false);layout();redraw()
  }
  function stop(){
    centerStick();keys.clear();pointers.clear();cancelAnimationFrame(animation);animation=0
  }
  function dismiss(){
+   showOptions(false);
    shot++;skip?.();skip=null;shoot=false;
    dialog.classList.remove('developing');
    stage.hidden=card.disabled=download.hidden=true;
@@ -246,6 +253,7 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
    }
    e.stopImmediatePropagation();
    if(preview.open||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+   if(code==='Space'&&options.contains(e.target))return;
    captured.add(code);
    if(code!=='KeyI'&&code!=='Space'&&!moves.includes(code))return;
    e.preventDefault();
@@ -258,12 +266,15 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
  window.addEventListener('blur',()=>{stop();captured.clear()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
  window.addEventListener('pagehide',()=>close(false));
- dialog.oncancel=e=>{e.preventDefault();close()};
+ dialog.oncancel=e=>{
+   e.preventDefault();
+   if(options.hidden)close();
+   else{showOptions(false);display.focus({preventScroll:true})}
+ };
  el('instantOpen').onclick=open;
  el('miniBack').onclick=()=>close();
  el('zoneNear').onclick=()=>zone(true);
  el('zoneFar').onclick=()=>zone(false);
- el('miniOthers').onclick=()=>others(!hideOthers);
  shutter.onclick=capture;card.onclick=()=>skip?skip():dismiss();
  // A missed release must not turn the next drag into a two-finger pan.
  function prunePointers(){
@@ -298,5 +309,5 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
    scheduleView()
  };
  surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=e=>pointers.delete(e.pointerId);
- return {camera,open,close,render,layout,get shooting(){return shoot},get session(){return session},get hideSelf(){return hideSelf},get active(){return dialog.open},get hideOthers(){return hideOthers}}
+ return {camera,open,close,render,layout,get shooting(){return shoot},get session(){return session},get hideSelf(){return !showSelf.checked},get active(){return dialog.open},get hideOthers(){return !showOthers.checked},get hideIds(){return !showIds.checked}}
 }

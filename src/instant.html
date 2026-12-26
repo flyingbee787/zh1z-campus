@@ -126,14 +126,23 @@
     <div class="stickKnob"></div>
   </div>
   <div id="miniBottom">
-    <div id="zones">
+    <div id="zones" role="group" aria-label="对焦模式">
       <button id="zoneFar">普通<span>0.5 m – ∞</span></button>
       <button id="zoneNear">近摄<span>0.3 – 0.5 m</span></button>
     </div>
     <button id="miniShoot" aria-keyshortcuts="Space" aria-label="拍照" title="拍照 (空格)"></button>
-    <div id="miniRight">
-      <button id="miniSelf">隐藏自己</button>
-      <button id="miniOthers">隐藏他人</button>
+    <div id="miniSettings">
+      <button id="miniDisplay" aria-expanded="false" aria-controls="miniRight">
+        设置
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16">
+          <path d="M3 10L8 5L13 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <div id="miniRight" hidden role="group" aria-label="拍摄可见性">
+        <label>显示自己<input id="miniSelf" type="checkbox" role="switch" checked></label>
+        <label>显示他人<input id="miniOthers" type="checkbox" role="switch" checked></label>
+        <label>显示昵称<input id="miniIds" type="checkbox" role="switch" checked></label>
+      </div>
     </div>
   </div>
   <button id="miniBack" aria-keyshortcuts="I" title="退出拍立得 (I)">退出 <kbd>I</kbd></button>

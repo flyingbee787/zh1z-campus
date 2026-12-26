@@ -43,8 +43,9 @@ body.touchMode{
 #touchBar #unread:empty{display:none}
 #touchBar #touchReturn{background:#157366}
 #touchStick,#touchJump,#touchAltitude{position:fixed;z-index:4;color:#fff}
+.touchMode .controlStick{left:calc(var(--leftEdge) + clamp(12px,3vw,38px));color:#fff}
 #touchStick{
- left:calc(var(--leftEdge) + clamp(12px,3vw,38px));bottom:calc(var(--bottomEdge) + clamp(9px,4vh,29px))
+ bottom:calc(var(--bottomEdge) + clamp(9px,4vh,29px))
 }
 .controlStick{
  touch-action:none;
@@ -135,6 +136,15 @@ body.touchMode #campusLive.keyboard.tiny #liveCard.chatOpen .tabs{display:none}
  body.touchMode #campusLive #chat{gap:3px}
  body.touchMode #campusLive #chatPin .notice{padding:3px 0}
  body.touchMode #campusLive #chat p.hint{display:none}
+}
+/* Shared switch track for nearby audio and camera visibility. */
+#nearbyLaughs::after{content:""}
+#nearbyLaughs::after,#miniRight input{
+ width:25px;height:15px;flex:none;border-radius:9px;
+ background:radial-gradient(circle at 7.5px 50%,white 5px,transparent 5.6px),#72858a
+}
+#nearbyLaughs[aria-checked=true]::after,#miniRight input:checked{
+ background:radial-gradient(circle at 17.5px 50%,white 5px,transparent 5.6px),#0fad8c
 }
 #touchMenu{background:#fcfffe;box-shadow:0 7px 26px #03243538;padding:12px 14px;color:#163a41;border-radius:16px;width:368px}
 #touchMenu .touchTitle{display:flex;align-items:center;justify-content:space-between;font-size:16px}
