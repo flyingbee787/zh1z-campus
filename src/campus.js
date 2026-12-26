@@ -62,7 +62,7 @@ const landings=[
  [[-86.74,-168.48,12.43],[-77.34,-180.18,3.88]], [[-108.86,-181.86,25.46],[-105.08,-177.42,25.13]],
  [N(-83,42,18),N(-55,39,6.6)], [N(17.46,91.6,15.52),N(33.1,63.4,11.7)],
  [N(-59.74,19.48,4.03),N(-58.22,48,4.35)], [N(-59.74,19.48,7.88),N(-58.22,48,7.88)],
- [N(-41,79,35),N(-22,101,3.6)],[N(-79,52,20),N(-60,28,10)],
+ [N(-68,54,48),N(-32,92,4.2)],[N(-79,52,20),N(-60,28,10)],
  [[-93,-172,51],[-92,-105,7]],[[-123.5,-118.7,2.55],[-115,-116.6,1.94]],
  [[-79.65,-114.43,9.42],[-75.09,-117.99,9.19]],
  [[-125.35,-80.2,3.74],[-115.14,-81.85,3.23]],
@@ -79,12 +79,21 @@ function heightAt(position){
  if(Math.abs(t)<.5&&Math.abs(position.x+102.46+1.33*t)<1.23)return .347+.806*(1-4*t*t);
  const x=position.x+94,y=-position.z-182;
  const u=.92*x+.392*y,p=.92*y-.392*x;
- if(u< -13.9&&p>86)for(const [axis,half,,rows] of walk.gym_runs){
-   const [s,t]=axis==='u'?[u,p]:[p,u];
-   for(let i=1;i<rows.length;i++){
-     const [a,y,z]=rows[i-1],[b,Y,Z]=rows[i],k=(s-a)/(b-a);
-     if(k>=0&&k<=1&&Math.abs(t-y-(Y-y)*k)<half)return z+(Z-z)*k
-   }
+ // The west fork and gym perimeter share the same surveyed centre lines as the mesh.
+ if((u< -13.8&&p>=39.9)||(p>=109.9&&p<173&&u<55)){
+    const scale=Math.hypot(.92,.392);
+    const X=u/scale,Y=p/scale;
+    let best=Infinity,elevation;
+    for(const line of walk.gym_runs)for(let i=1;i<line.length;i++){
+       const [a,b,z,w]=line[i-1],[x,y,h,W]=line[i];
+       if(Math.abs(X-a)>w+2||Math.abs(Y-b)>w+2)continue;
+       const dx=x-a,dy=y-b;
+       const t=walk.clamp(((X-a)*dx+(Y-b)*dy)/(dx*dx+dy*dy),0,1);
+       const d=Math.hypot(X-a-dx*t,Y-b-dy*t);
+       if(d<best&&d<w+(W-w)*t+.25){best=d;elevation=z+(h-z)*t}
+    }
+    if(elevation!=null)return elevation;
+    if(Y>=110&&Y<173&&X>-17.3&&X<53.3)return 6.53
  }
  if(p<12.94||p>170)return 0;
  if(p<17.5)return Math.abs(u)<11?(p-12.94)/4.56*2.15:0;
@@ -93,8 +102,17 @@ function heightAt(position){
     if(floor!==null)return floor
  }
  if(p<47.5)return Math.abs(u)<54?2.15+Math.max(0,p-45.4)*.78/2.1:0;
- if(p<72.5)return Math.abs(u+1)<=53?2.93:0;
- if(p<110)return u>-14&&u<52?2.93+(Math.abs(u-1)<10?Math.max(0,p-101.5)*3.6/8.5:0):0;
+ if(p<70.86)return Math.abs(u+1)<=53?2.93:0;
+ // The transverse lane lies between the two stair flights. The court
+ // stays at the lower level behind the south platform retaining wall.
+ if(p<110){
+    if(u< -14||u>52)return 0;
+    if(u>=16.39)return p>=97.79?6.615:3.012;
+    if(u>9.27&&p<76.8)return 2.96+1.085*walk.clamp((p-70.86)/5.94,0,1);
+    if(p<76.8)return 2.96+1.085*walk.clamp((p-74)/2.8,0,1);
+    if(u>5.54&&p<95.45)return 4.045;
+    return 4.045+2.57*walk.clamp((p-87.45)/8,0,1)
+ }
  return u>-14&&u<52?6.53:0
 }
 const isVenue=c=>c?.facility==='library'||c?.facility==='gym'||c?.facility==='observatory';

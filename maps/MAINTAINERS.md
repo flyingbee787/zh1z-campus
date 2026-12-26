@@ -4,7 +4,7 @@
 
 ## 历史版本与冲突处理
 
-下载标签固定在发包时的母版，地图更新不影响已认领任务。保留每位作者所用的原包、标签和对象清单。维护者从对应标签自行取原 ZIP，勿信任随投稿附上的原包。历史版本有 [79d51baa](https://github.com/revalue-o/zh1z-campus/tree/kits-79d51baa-v1)、[2bd09d22](https://github.com/revalue-o/zh1z-campus/tree/kits-2bd09d22-v1)、[481ccbc5](https://github.com/revalue-o/zh1z-campus/tree/kits-481ccbc5-v1)、[536e5891](https://github.com/revalue-o/zh1z-campus/tree/kits-536e5891-v1)。校验值和旧分区规则见 [legacy.json](legacy.json)。旧包中的创美园现名耕读园，改名对象须手工迁移。旧露台包在新版中对应 hd2，旧七楼包对应 badminton。
+下载标签固定在发包时的母版，地图更新不影响已认领任务。保留每位作者所用的原包、标签和对象清单。维护者从对应标签自行取原 ZIP，勿信任随投稿附上的原包。历史版本有 [557edc4b（全校 54 区）](https://github.com/revalue-o/zh1z-campus/tree/kits-557edc4b-v1)、[18a8b2c4（全校 54 区）](https://github.com/revalue-o/zh1z-campus/tree/kits-18a8b2c4-v1)、[79d51baa](https://github.com/revalue-o/zh1z-campus/tree/kits-79d51baa-v1)、[2bd09d22](https://github.com/revalue-o/zh1z-campus/tree/kits-2bd09d22-v1)、[481ccbc5](https://github.com/revalue-o/zh1z-campus/tree/kits-481ccbc5-v1)、[536e5891](https://github.com/revalue-o/zh1z-campus/tree/kits-536e5891-v1)。校验值和旧分区规则见 [legacy.json](legacy.json)。旧包中的创美园现名耕读园，改名对象须手工迁移。旧露台包在新版中对应 hd2，旧七楼包对应 badminton。
 
 按对象认领，楼栋只决定下载范围。同一物件一次只由一人负责。建筑、地形和通道有新改动时，群内同步涉及的对象、位置和基线。母版由地图维护者统一管理。分区维护者只对已交付的固定副本导出，在独立目录验稿。合入前记录当前母版摘要，使用最新副本，合入后交回候选及报告。若主稿已更新，从新主稿重新比对，勿覆盖并行成果。不同对象也可能空间重叠，门、楼梯和通行面必须实测。
 
@@ -48,8 +48,8 @@ python -X utf8 maps/zone.py make latest.blend output/new-kits --only garden
 用匹配的原始母版与已发布的 54 个 ZIP 所在目录执行下列测试，先显式设置 BLENDER。脚本在临时目录制造两份投稿，检查参考物、删除审批和重复合入冲突，再比对全校对象，原母版保持不变。
 
 ```powershell
-& $env:BLENDER -b --factory-startup --disable-autoexec -t 4 --python-exit-code 1 -P maps/audit_zones.py -- latest.blend output/kits-18a8b2c4
-python -X utf8 maps/test_zones.py latest.blend output/kits-18a8b2c4
+& $env:BLENDER -b --factory-startup --disable-autoexec -t 4 --python-exit-code 1 -P maps/audit_zones.py -- latest.blend output/kits-51763a1e
+python -X utf8 maps/test_zones.py latest.blend output/kits-51763a1e
 ```
 
 分区工程包含基于 [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 的校园地理数据，适用 ODbL 1.0。原创工具代码沿用仓库 MIT 许可。

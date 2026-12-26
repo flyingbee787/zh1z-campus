@@ -54,7 +54,7 @@ export function linksToRoom(c,r){
      if(Math.abs(to-from)===2)corners.push(cs[1-from/2].wash[0])
    }
  }
- return [...corners,lane,r.entry,...r.inside]
+ return [...corners,...(r.approach||[lane]),r.entry,...r.inside]
 }
 // 厚德楼②五楼露台，使用北区建筑的局部坐标。
 const north={x:-94,y:182,a:Math.atan2(.392,.92)};
@@ -79,9 +79,12 @@ export function graph(c){
     const root=c.broad?[...c.roots[i],z]:pt(shaft,0,1.34,z);
     nodes.push(root);targets[i]=root;
     if(c.restBay){
-       const end=follow(root,pt(c.restBay,0,1.34,z));
+       let approach=root;
+       for(const [x,y] of c.approach||[])approach=follow(approach,[x,y,z]);
+       const end=follow(approach,pt(c.restBay,0,1.34,z));
        targets[i+'hallEnd']=end;
-       follow(end,pt(c.restBay,0,-c.restBay.depth+.85,z))
+       const back=follow(end,pt(c.restBay,0,-c.restBay.depth+.85,z));
+       if(c.restBay.eastRoom)targets[i+'eastRoom']=back
     }
     if(i){
       let arrival=targets[i+'top'];
@@ -127,8 +130,8 @@ export function graph(c){
       if(c.k===219){targets[i+'bay'+j]=bay.centre;continue}
       let node=root;
       const line=linksToRoom(shaft,bay);
-      for(const [jPoint,[x,y]] of line.entries()){
-         node=follow(node,[x,y,z]);
+      for(const [jPoint,[x,y,h]] of line.entries()){
+         node=follow(node,[x,y,bay.wingBounds&&h!=null?h:z]);
          // Both dorm wings share a graph. Stop on the gallery outside the
          // first door of each wing, without entering anyone's room.
          if(c.k===32&&jPoint===line.length-4){
@@ -426,8 +429,59 @@ function throughRoom(r,from,to){
  const c=pc(r),at=p=>[...local(c,...p),r.entry[2]];
  return roomGrid(r).path(at(from),at(to)).map(p=>pt(c,...p))
 }
-function stairPath(g,from,target){
+// The gym-side wing of Houde II has two connected doors, angled seating
+// and a stepped floor. Both stair graphs use the same local obstacle map.
+const gymSide=cores.find(c=>c.classWing);
+const classSteps=new WeakMap();
+function wingFloor(i){
+ const layer=gymSide.classWing;
+ return floorGrid({n:2,zones:layer.zones},i===4?1:0)
+}
+function wingHeight(i,u,v){
+ const {zones,steps}=gymSide.classWing,{w,h,x,y,s}=zones[0];
+ if(!classSteps.has(steps)){
+    const heights=new Uint8Array(w*h);
+    let k=0;
+    for(let j=0;j<steps.length;j+=2){
+       heights.fill(steps[j+1],k,k+steps[j]);k+=steps[j]
+    }
+    classSteps.set(steps,heights)
+ }
+ const index=Math.round((u-x)/s)+w*Math.round((v-y)/s);
+ return gymSide.z+i*gymSide.step+(i===4?0:(classSteps.get(steps)[index]||0)/100)
+}
+function wingRoute(g,from,target){
+ const i=Math.round((from[2]-gymSide.z)/gymSide.step);
+ if(i<0||i>=gymSide.n)return;
+ const [u,v]=local(gymSide,...from),grid=wingFloor(i);
+ if(!grid.inside(u,v)||Math.abs(from[2]-wingHeight(i,u,v))>.26)return;
+ const goal=g.targets[target],end=local(gymSide,...goal);
+ const direct=grid.inside(...end)&&Math.abs(goal[2]-wingHeight(i,...end))<.16;
+ // Use the landing for other floors, or the cross-corridor junction
+ // when the route belongs to the opposite stair.
+ const exit=g.core===gymSide?g.targets[i]:[...gymSide.wash[0],gymSide.z+i*gymSide.step];
+ const dest=direct?end:local(gymSide,...exit);
+ const line=grid.path([u,v,0],[...dest,0]);
+ if(!line.length)return;
+ const path=[from];
+ for(let j=1;j<line.length;j++){
+    const a=line[j-1],b=line[j],n=Math.ceil(dist(a,b)/.09);
+    for(let k=1;k<=n;k++){
+       const [x,y]=lerp(a,b,k/n),z=wingHeight(i,x,y);
+       if(k===n||Math.abs(z-path.at(-1)[2])>.035)path.push(pt(gymSide,x,y,z))
+    }
+ }
+ if(direct)return joinPaths(path,[goal]);
+ const tail=stairPath(g,exit,target,true);
+ return tail.length?joinPaths(path,tail):[]
+}
+
+function stairPath(g,from,target,leavingWing=false){
  const goal=g.targets[target];if(!goal)return [];
+ if(!leavingWing&&g.core.k===29){
+    const path=wingRoute(g,from,target);
+    if(path)return path
+ }
  const next=new Map(),q=[goal];next.set(goal,null);
  for(const p of q)for(const [a,b] of g.links){
    const t=a===p?b:b===p?a:null;
@@ -435,6 +489,7 @@ function stairPath(g,from,target){
  }
  // If the user has moved away from the route inside a room, return through its door.
  const bay=g.bays.flat().find(b=>{
+    if(b.wingBounds)return false;
     const [u,v]=local(pc(b),from[0],from[1]);
     return Math.abs(from[2]-b.entry[2])<.15&&v<-.41&&v>-b.depth&&(b.dorm?Math.abs(u)<b.width/2: u>-1&&u<b.width-1.01)
  });
@@ -538,12 +593,25 @@ export function makeSurface(c){
        const h=line+c.step*base;
        return Math.abs(prev-h)<.25?h:null
     }
+    if(k===29){
+       const [u,v]=local(gymSide,x,y),i=Math.round((z-c.z)/c.step);
+       if(wingFloor(i).inside(u,v)){
+          const h=wingHeight(i,u,v);
+          return Math.abs(h-prev)<.26?h:null
+       }
+       if(i<4&&u< -13.27&&u> -19&&v>.05&&v<3.55)return null
+    }
     if(!level||c.facility)return null;
     const floor=Math.round((z-c.z)/c.step);
     if(c.landingOnly===floor+1)return null;
     if(c.restBay){
        const [u,v]=local(c.restBay,x,y);
-       if(Math.abs(u)<1.38&&v> -c.restBay.depth+.45&&v<2.27)return z
+       if(c.restBay.eastRoom){
+          const east=u*Math.sign(Math.cos(c.restBay.a));
+          if(east>1.49 && east<(k===65 ? 3.19 : 4.7) && v> -c.restBay.depth+.54 && v<2.27)return z
+       }
+       const width=c.restBay.eastRoom && v< -1.5 ? .57 : (c.restBay.clearance??1.38);
+       if(Math.abs(u)<width&&v> -c.restBay.depth+.45&&v<2.27)return z
     }
     if(k===29&&floor===4&&onTerrace(x,y))return 17.911;
     if(upper&&floor===2){
@@ -569,7 +637,7 @@ export function makeSurface(c){
     if(v<1.42&&((side<1&&v>-1.51)||(side>1.83&&side<3.04&&v>-1.48)||
        (side>1.73&&side<2.12&&v>-5.74)||(side>1.73&&side<3.16&&v<-2.21&&v>-5.74)))return z;
     for(const r of bays){
-       if(Math.abs(z-r.entry[2])>.12)continue;
+       if(r.wingBounds||Math.abs(z-r.entry[2])>.12)continue;
        const [du,dv]=local(r,x,y);
        if(Math.abs(du)<.279&&dv> -1.71&&dv<1.32)return z;
        if(r.dorm){

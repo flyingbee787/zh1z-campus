@@ -1,5 +1,5 @@
 // Campus grid and routing. Heights are measured in 5 cm units between walkable cells.
-import {field} from './campus-data.js';
+import {field,layout} from './campus-data.js';
 import {onGallery,overpass,joinPaths,deckHeight} from './links.js';
 export {onGallery};
 import {pt,cores,clamp,makeSurface,graph,plan,dist,entrances} from './walk.js';
@@ -159,8 +159,26 @@ function portal(c){
  if(!c||![206,208,209].includes(c.k))return [];
  const [a,b]=entrances[c.k];return [b,a].map(([x,y])=>[x,y,(grid[key(x,y)]&255)/20])
 }
+// Open stair on the east side of Victory Plaza. Keep the original classroom
+// stair cores for journeys that start elsewhere on campus.
+function plazaAscent(from,dest,stop){
+ const i=parseInt(stop,10);
+ if(![66,67].includes(dest?.k)||!(i>=1&&i<=3)||from[2]>.54||
+    from[0]<-74.05||from[0]>-70.65||from[1]<-200.45||from[1]>-198.22)return null;
+ const deck=layout.walkways.find(w=>w.points.palm&&w.levels.includes(i+1));
+ const z=dest.z+dest.step*i;
+ const line=['palm','j'+dest.k,String(dest.k)].map(k=>[...deck.points[k],z]);
+ const arrival=cores[deck.doors[dest.k]],rest=plan(routeGraph(arrival),line.at(-1),stop);
+ if(!rest.length)return null;
+ const rise=joinPaths([from],...layout.palmStair.slice(0,i),line);
+ return {points:joinPaths(rise,rest),leave:0,entry:rise.length-1,gallery:true,source:arrival,arrival}
+}
 export function travel(from,c,goal,stop='0'){
  const dest=goal?.k?goal:null;
+ if(!c){
+   const stair=plazaAscent(from,dest,stop);
+   if(stair)return stair
+ }
  if(c&&c.k===dest?.k){
    if(parseInt(stop,10)>=c.n&&dest.landingOnly){
      const level=String(c.n-1);
@@ -206,10 +224,7 @@ export function travel(from,c,goal,stop='0'){
  // shorter route over the forecourt and the main stairs.
  const ramp=places.find(s=>s.name==='体育馆西坡道');
  if(!c&&dest?.k===17&&ramp&&dist(ramp.p,from)<.45){
-    const rampLine=[[-43,93.02,.685],[-38.17,95.69,1.41],[-29,97.78,2.96],[-24.2,97.78,2.96],
-        [-24.2,101.12,2.96],[-24.2,109.42,4.74],[-24.2,111.22,4.74],[-22.4,111.22,4.74],
-        [-14,111.08,6.54],[-10,111.08,6.54],[1,111.08,6.615]];
-    const points=[from,...rampLine.map(([u,v,h])=>[-94+.92*u-.392*v,182+.392*u+.92*v,h])];
+    const points=[from,...layout.westApproach];
     return {points:joinPaths(points,arrive),leave:0,entry:points.length}
  }
  const chain=[leave.at(-1),...portal(c),...portal(dest).reverse(),arrive[0]];

@@ -431,7 +431,7 @@ def cli():
             meta.write_bytes(z.read(manifest))
         baseline = json.loads(meta.read_bytes())
         key = baseline["zone"]
-        if legacy:
+        if legacy and baseline.get("format") != 2:
             prefixes = LEGACY["prefixes"].get(key, [])
             valid = all(n.startswith(tuple(prefixes)) for n in baseline["original"])
         else:
