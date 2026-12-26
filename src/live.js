@@ -365,14 +365,35 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
  draw.kickPose=()=>field?.pose();
  draw.onPitch=()=>field?.active();
  return draw;
- function draw(night){
+ // Only arrange coincident arrivals in the viewfinder. Check the path
+ // at foot and body height so the second row cannot cross a hedge or wall.
+ function photoSpot(world,origin,yaw,i,places){
+    const up=new T.Vector3(0,1,0),side=i%2?-1:1;
+    for(const z of [0,.48,-.48,.96,-.96]){
+       for(const sign of [side,-side]){
+          const delta=new T.Vector3(sign*(.82+.78*Math.floor(i%6/2)),0,z+Math.floor(i/6)).applyAxisAngle(up,yaw);
+          const point=origin.clone().add(delta);
+          if(places.some(p=>p.distanceToSquared(point)<.55))continue;
+          const y=world.ground(point,1.25);
+          if(Math.abs(y-origin.y)>.16)continue;
+          const reach=delta.length()+.29;
+          delta.normalize();
+          if([.23,.72,1.14].some(h=>world.distance(origin.clone().addScaledVector(up,h),delta,reach)<reach))continue;
+          point.y=y;places.push(point);
+          return point.clone().sub(origin)
+       }
+    }
+    return new T.Vector3()
+ }
+ function draw(night,photo){
     const player=getPlayer(),now=performance.now(),dt=Math.min(.12,(now-then)/1000);then=now;
     const here=walking()?player.root.position:null;
     nearby.mix(people,muted,id,here?player:null,now);
     field?.draw(here,now,dt,night);
     for(const o of characters.values())o.group.visible=false;
-    if(!here){crowd?.hide();return}
-    frustum.setFromProjectionMatrix(projection.multiplyMatrices(player.camera.projectionMatrix,player.camera.matrixWorldInverse));
+    if(!here||photo?.hideOthers){crowd?.hide();return}
+    const lens=photo?.camera??player.camera;
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse));
     const onPitch=field?.active();
     if(onPitch){crowd??=pitchCrowd(scene);crowd.start(dt)}
     else crowd?.hide();
@@ -393,6 +414,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
     }
     near.sort((a,b)=>a[1].metric-b[1].metric);
     near.length=Math.min(near.length,onPitch?crowd.limit:15);
+    const places=[];
     let slot=0,rank=0,created=0;
     for(const [key,p] of near){
        let o=characters.get(key);
@@ -438,7 +460,15 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
        const distance=p.target.distanceTo(here);
        const dest=p.target.clone();
        // Fan out overlapping arrivals visually without changing anyone's physics.
-       if(distance<.68){
+       if(photo&&distance<.68&&!p.air&&!p.riding){
+          const i=slot++;
+          if(o.session!==photo.session||o.slot!==i||!o.spot||o.origin.distanceToSquared(here)>.01){
+             o.session=photo.session;o.slot=i;o.origin=here.clone();o.offset=null;
+             o.spot=photoSpot(player.world,here,player.camera.rotation.y,i,places);
+             group.position.copy(here).add(o.spot)
+          }else places.push(here.clone().add(o.spot));
+          dest.copy(here).add(o.spot)
+       }else if(distance<.68){
           const i=slot++;
           if(!o.offset||o.slot!==i){
              o.slot=i;
@@ -461,7 +491,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
        const emoji=laughing?(p.character==='niulai'?'📣':'😂'):now<p.until?p.emoji:'';
        const tag=p.name+'/'+p.color+emoji;
        if(tag!==o.tag){label.draw(p.name,p.color,emoji);o.tag=tag}
-       label.sprite.visible=distance<36;
+       label.sprite.visible=!photo&&distance<36;
        label.sprite.scale.set(1.5,.235,1).multiplyScalar(Math.max(1,distance/5.5))
     }
     if(onPitch){

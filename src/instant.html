@@ -1,0 +1,163 @@
+<dialog id="instant" aria-label="拍立得">
+  <div id="instantFrame"></div>
+  <div id="instantSurface" aria-label="拖动取景"></div>
+  <div id="camHead" aria-hidden="true">
+    <svg viewBox="0 0 460 116" fill="none">
+      <defs>
+        <linearGradient id="icFront" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ede8df"/>
+          <stop offset=".55" stop-color="#f7f4ee"/>
+          <stop offset=".88" stop-color="#e8e2d7"/>
+          <stop offset="1" stop-color="#fcfaf6"/>
+        </linearGradient>
+        <linearGradient id="icSideFront" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#d8d1c5"/>
+          <stop offset=".45" stop-color="#c3bcb0"/>
+          <stop offset="1" stop-color="#a8a093"/>
+        </linearGradient>
+        <linearGradient id="icSideBack" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#b4ada0"/>
+          <stop offset=".6" stop-color="#9c9588"/>
+          <stop offset="1" stop-color="#7f796e"/>
+        </linearGradient>
+        <linearGradient id="icWrap" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#4f483e" stop-opacity=".36"/>
+          <stop offset=".12" stop-color="#4f483e" stop-opacity=".06"/>
+          <stop offset=".42" stop-color="#ffffff" stop-opacity=".32"/>
+          <stop offset=".68" stop-color="#ffffff" stop-opacity=".08"/>
+          <stop offset=".88" stop-color="#4f483e" stop-opacity=".07"/>
+          <stop offset="1" stop-color="#453f36" stop-opacity=".38"/>
+        </linearGradient>
+        <linearGradient id="icWall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ece7de"/>
+          <stop offset=".55" stop-color="#cfc8bc"/>
+          <stop offset="1" stop-color="#aca497"/>
+        </linearGradient>
+        <linearGradient id="icSilver" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#959ba3"/>
+          <stop offset=".28" stop-color="#f5f7fa"/>
+          <stop offset=".54" stop-color="#767c84"/>
+          <stop offset=".8" stop-color="#eef1f5"/>
+          <stop offset="1" stop-color="#8b919a"/>
+        </linearGradient>
+        <pattern id="icPrism" width="4" height="8" patternUnits="userSpaceOnUse">
+          <rect width="2" height="8" fill="#ebf0f4"/>
+          <rect x="2" width="1" height="8" fill="#bfc7cf"/>
+          <rect x="3" width="1" height="8" fill="#ffffff"/>
+        </pattern>
+        <radialGradient id="icGlass" cx=".38" cy=".32" r=".7">
+          <stop offset="0" stop-color="#355866"/>
+          <stop offset=".55" stop-color="#142029"/>
+          <stop offset="1" stop-color="#090d11"/>
+        </radialGradient>
+        <clipPath id="icFrontClip">
+          <path d="M16,0 H444 C444,24 437,42 414,52 C382,63 316,65 230,65 C144,65 78,63 46,52 C23,42 16,24 16,0 Z"/>
+        </clipPath>
+      </defs>
+      <!-- 机身侧边：后壳底侧面（远端收窄透视，出纸时位于相纸后方） -->
+      <path d="M27,63 C34,82 47,99 68,107 C96,113 152,114 230,114 C308,114 364,113 392,107 C413,99 426,82 433,63 Z" fill="url(#icSideBack)"/>
+      <path d="M27,63 C34,82 47,99 68,107 C96,113 152,114 230,114 C308,114 364,113 392,107 C413,99 426,82 433,63 Z" fill="url(#icWrap)"/>
+      <!-- 后壳底侧胶片仓门透视接缝 -->
+      <path d="M98,113 L103,102 C104,100 107,99 112,99 H348 C353,99 356,100 357,102 L362,113" stroke="#6c665c" stroke-width="1"/>
+      <path d="M105,101 H355" stroke="#cfc8bc" stroke-opacity=".35" stroke-width=".9"/>
+      <!-- 左右侧边挂绳耳（沿侧边合模线透视向后延伸） -->
+      <path d="M17,31 C8,34 6,45 10,58 C14,70 22,76 33,77 L26,48 Z" fill="url(#icSideFront)" stroke="#9a9386" stroke-width=".8"/>
+      <ellipse cx="15" cy="56" rx="3" ry="7.5" transform="rotate(-16 15 56)" fill="#0c0e11" stroke="#e5dfd5" stroke-opacity=".6" stroke-width=".8"/>
+      <path d="M443,31 C452,34 454,45 450,58 C446,70 438,76 427,77 L434,48 Z" fill="url(#icSideFront)" stroke="#9a9386" stroke-width=".8"/>
+      <ellipse cx="445" cy="56" rx="3" ry="7.5" transform="rotate(16 445 56)" fill="#0c0e11" stroke="#e5dfd5" stroke-opacity=".6" stroke-width=".8"/>
+      <!-- 机身侧边：前壳底侧面（由前壳底棱 y=65 向后折转至侧边合模线 y=88.5） -->
+      <path d="M16,20 C17,40 21,53 27,65 C43,80 68,87 104,88.5 H356 C392,87 417,80 433,65 C439,53 443,40 444,20 Z" fill="url(#icSideFront)"/>
+      <path d="M16,20 C17,40 21,53 27,65 C43,80 68,87 104,88.5 H356 C392,87 417,80 433,65 C439,53 443,40 444,20 Z" fill="url(#icWrap)"/>
+      <!-- 前后壳侧边合模缝 -->
+      <path d="M27,65 C43,80 68,87 104,88.5 H356 C392,87 417,80 433,65" stroke="#5e584e" stroke-width="1.2"/>
+      <path d="M28,66.2 C44,81 69,88 104,89.6 H356 C391,88 416,81 432,66.2" stroke="#e2dcd1" stroke-opacity=".42" stroke-width=".9"/>
+      <!-- 侧边出纸口（位于前后壳侧边合模面上，呈仰视近宽远窄梯形透视） -->
+      <path d="M81,84.5 H379 C381,84.5 381.5,86 380,88.5 L376,92.5 C375,93.4 373,93.8 370,93.8 H90 C87,93.8 85,93.4 84,92.5 L80,88.5 C78.5,86 79,84.5 81,84.5 Z" fill="#7c756a"/>
+      <path d="M84,86.2 H376 L373,91.6 H87 Z" fill="#060709"/>
+      <path d="M87,91.8 H373" stroke="#dfd8cc" stroke-opacity=".5" stroke-width=".9"/>
+      <path d="M83,86 H377" stroke="#36332e" stroke-width="1.1"/>
+      <!-- 机身正面（与侧边底面形成 90° 转折棱线 y=65） -->
+      <path d="M16,0 H444 C444,24 437,42 414,52 C382,63 316,65 230,65 C144,65 78,63 46,52 C23,42 16,24 16,0 Z" fill="url(#icFront)"/>
+      <path d="M16,0 H444 C444,24 437,42 414,52 C382,63 316,65 230,65 C144,65 78,63 46,52 C23,42 16,24 16,0 Z" fill="url(#icWrap)"/>
+      <!-- 正面内层圆弧前盖接缝 -->
+      <path d="M44,0 H416 C416,18 408,33 385,42 C356,51 304,53 230,53 C156,53 104,51 75,42 C52,33 44,18 44,0" stroke="#bab3a6" stroke-width="1.1"/>
+      <path d="M45.2,0 H414.8 C414.8,17 407,31.8 384.4,40.8 C355.6,49.6 304,51.6 230,51.6 C156,51.6 104.4,49.6 75.6,40.8 C53,31.8 45.2,17 45.2,0" stroke="#ffffffc4" stroke-width="1"/>
+      <!-- 正面与侧边底面的高光转折棱线 -->
+      <path d="M17,4 C18,25 24,42 46,51.6 C78,62.5 144,64.5 230,64.5 C316,64.5 382,62.5 414,51.6 C436,42 442,25 443,4" stroke="#ffffffd6" stroke-width="1.3"/>
+      <path d="M21,28 C27,43 35,49 46,53 C78,64 144,66 230,66 C316,66 382,64 414,53 C425,49 433,43 439,28" stroke="#9e978a" stroke-width=".9"/>
+      <!-- 正面光学部件（微仰视纵向压缩透视） -->
+      <g clip-path="url(#icFrontClip)">
+        <rect x="76" y="-6" width="31" height="41" rx="15.5" fill="#b5bcc4" stroke="#9ca2aa" stroke-width="1"/>
+        <rect x="79" y="-3" width="25" height="35" rx="12.5" fill="url(#icPrism)" stroke="#ffffffcc" stroke-width=".8"/>
+        <path d="M82,0 L99,13 L99,23 L82,10 Z" fill="#ffffff75"/>
+        <rect id="camFlash" x="76" y="-6" width="31" height="41" rx="15.5" fill="#fff"/>
+        <ellipse cx="332" cy="12" rx="4.3" ry="3.6" fill="#121519" stroke="#c5beb2" stroke-width="1"/>
+        <circle cx="330.8" cy="11" r="1" fill="#ffffff99"/>
+        <ellipse cx="346" cy="12" rx="3.4" ry="2.8" fill="#121519" stroke="#c5beb2" stroke-width="1"/>
+        <circle cx="345" cy="11.2" r=".8" fill="#ffffff88"/>
+        <rect x="358" y="4" width="29" height="22" rx="8" fill="#bcb5a9" stroke="#ffffffa8" stroke-width=".9"/>
+        <rect x="361" y="6.5" width="23" height="17" rx="6" fill="url(#icGlass)" stroke="#0a0e12" stroke-width=".8"/>
+        <circle cx="368" cy="11.8" r="2.1" fill="#ffffff9e"/>
+        <circle cx="376" cy="18" r="1" fill="#7be0ff77"/>
+        <ellipse cx="339" cy="30" rx="4.8" ry="4" fill="#cbc4b8"/>
+        <ellipse id="camLed" cx="339" cy="30" rx="3.3" ry="2.8"/>
+      </g>
+      <!-- 向前凸出的阶梯镜头筒（仰视可见镜头筒下侧立体外壁） -->
+      <ellipse cx="230" cy="-14" rx="88" ry="74" fill="#00000018"/>
+      <ellipse cx="230" cy="-16" rx="87" ry="73" fill="url(#icWall)" stroke="#aba497" stroke-width="1"/>
+      <ellipse cx="230" cy="-27" rx="77" ry="62" fill="url(#icFront)" stroke="#ffffffb5" stroke-width=".9"/>
+      <ellipse cx="230" cy="-29" rx="71" ry="56" fill="url(#icSilver)" stroke="#7a7f87" stroke-width=".8"/>
+      <ellipse cx="230" cy="-34" rx="64" ry="50" fill="url(#icWall)" stroke="#ffffffc8" stroke-width=".9"/>
+      <ellipse cx="230" cy="-37" rx="54" ry="41" fill="#ded8cd" stroke="#b8b1a4" stroke-width="1" stroke-dasharray="2.2 2"/>
+    </svg>
+  </div>
+  <div id="printStage" hidden>
+    <div id="slotShadow"></div>
+    <button id="printCard" title="点击收起" aria-label="收起相片" disabled>
+      <span id="printWell">
+        <canvas id="printPhoto"></canvas>
+        <span id="printVeil"></span>
+        <span id="printGloss"></span>
+      </span>
+    </button>
+  </div>
+  <div id="flashFx" aria-hidden="true"></div>
+  <div id="instantStick" class="controlStick" role="group" aria-label="机位移动摇杆">
+    <div class="stickKnob"></div>
+  </div>
+  <div id="miniBottom">
+    <div id="zones">
+      <button id="zoneFar">普通<span>0.5 m – ∞</span></button>
+      <button id="zoneNear">近摄<span>0.3 – 0.5 m</span></button>
+    </div>
+    <button id="miniShoot" aria-keyshortcuts="Space" aria-label="拍照" title="拍照 (空格)"></button>
+    <div id="miniRight">
+      <button id="miniSelf">隐藏自己</button>
+      <button id="miniOthers">隐藏他人</button>
+    </div>
+  </div>
+  <button id="miniBack" aria-keyshortcuts="I" title="退出拍立得 (I)">退出 <kbd>I</kbd></button>
+  <button id="skipPrint" type="button">跳过显像</button>
+  <div id="instantTips"></div>
+  <div id="instantStatus" role="status"></div>
+  <div id="instantDownload" hidden>
+    <button id="instantView" type="button" aria-haspopup="dialog" aria-controls="instantPreview" hidden>查看照片</button>
+    <span id="downloadHint">没有自动下载？</span>
+    <a id="instantSave" target="_blank" aria-describedby="downloadHint">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+      </svg>手动下载
+    </a>
+  </div>
+  <dialog id="instantPreview" aria-label="照片预览">
+    <div id="previewPaper">
+      <img id="instantImage" alt="刚拍摄的照片">
+      <span id="previewVeil"></span>
+    </div>
+    <button id="skipPreview" type="button">跳过显像</button>
+    <form method="dialog">
+      <span>长按照片即可保存</span>
+      <button>返回拍立得</button>
+    </form>
+  </dialog>
+</dialog>
