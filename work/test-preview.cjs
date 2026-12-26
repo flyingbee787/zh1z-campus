@@ -18,7 +18,14 @@ async function testCameraStick(phone){
      assert(zones.x>=0&&zones.x+zones.width<=shutter.x);
      assert(display.x>=shutter.x+shutter.width&&display.x+display.width<=phone.viewportSize().width);
      const menu=await phone.locator('#miniRight').boundingBox();
-     if(menu)assert(menu.x>=joystick.x+joystick.width&&menu.y+menu.height<=bar.y)
+     if(menu){
+       assert(menu.x>=joystick.x+joystick.width&&menu.y+menu.height<=bar.y);
+     }
+     const up=await phone.locator('#miniUp').boundingBox(),down=await phone.locator('#miniDown').boundingBox();
+     const view=await frame.boundingBox();
+     assert(up.x>=phone.viewportSize().width/2&&up.x===down.x);
+     assert(up.y+up.height<down.y&&down.y+down.height<=bar.y);
+     assert(up.x>=view.x+view.width||up.y>=view.y+view.height+19.9)
    }
    await checkControls();
    assert(await phone.isHidden('#miniRight'));
@@ -40,6 +47,7 @@ async function testCameraStick(phone){
    assert(await ids.isVisible());
    assert.equal(await ids.isChecked(),false);
    await phone.tap('#miniOthers');
+   await phone.tap('#miniDisplay');
    const box=await stick.boundingBox(),view=await frame.boundingBox();
    assert(box.x+box.width<view.x);
    const session=await phone.context().newCDPSession(phone);
@@ -47,26 +55,31 @@ async function testCameraStick(phone){
    const thumb={id:1,x:box.x+box.width/2,y:box.y+box.height/2};
    const right={...thumb,x:thumb.x+box.width*.2};
    const look={id:2,x:view.x+view.width/2,y:view.y+view.height/2};
+   const up=await phone.locator('#miniUp').boundingBox();
+   const lift={id:3,x:up.x+up.width/2,y:up.y+up.height/2};
    const before=await frame.screenshot();
    await touch('touchStart',thumb);
    await touch('touchMove',right);
    await phone.waitForSelector('#instantStick.pushed');
+   await touch('touchStart',right,lift);
    await pause(160);
-   await touch('touchStart',right,look);
-   await touch('touchMove',right,{...look,x:look.x+32});
+   await touch('touchStart',right,lift,look);
+   await touch('touchMove',right,lift,{...look,x:look.x+32});
    await touch('touchEnd');
    assert(!await stick.evaluate(s=>s.classList.contains('pushed')));
    assert(!before.equals(await frame.screenshot()));
    await touch('touchStart',thumb);
    await touch('touchMove',right);
+   await touch('touchStart',right,lift);
    await phone.setViewportSize({width:390,height:844});
    await phone.waitForSelector('#instantStick:not(.pushed)');
    await touch('touchCancel');
    await session.detach();
    const portrait=await stick.boundingBox(),photo=await frame.boundingBox();
    assert(portrait.y>=photo.y+photo.height);
+   await checkControls();
+   await phone.tap('#miniDown');
    await phone.tap('#miniDisplay');
-
    await phone.tap('#miniOthers');
    await checkControls();
    assert(await ids.isVisible());
@@ -153,6 +166,15 @@ async function testInstant(desktop,phone){
    await desktop.keyboard.press('i');
    await desktop.waitForSelector('#instant[open]');
    assert(await desktop.isHidden('#instantStick'));
+   assert(await desktop.isHidden('#instantAltitude'));
+   const frame=desktop.locator('#instantFrame');
+   for(const key of ['e','q']){
+     const before=await frame.screenshot();
+     await desktop.keyboard.down(key);
+     await pause(180);
+     await desktop.keyboard.up(key);
+     assert(!before.equals(await frame.screenshot()),key)
+   }
    await desktop.keyboard.press('Escape');
    await desktop.waitForSelector('#instant',{state:'hidden'});
    await desktop.keyboard.press('i');

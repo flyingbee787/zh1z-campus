@@ -234,7 +234,16 @@ body:has(#instant[open])>:not(#stage,#instant){visibility:hidden}
 #instant.sidePrint:not(.inlinePhoto) #instantDownload{
  left:calc(50% + var(--rest-x));top:var(--save-y);bottom:auto;padding:0;background:none
 }
-#instantStick{display:none}
+#instantStick,#instantAltitude{display:none}
+.touchMode #instantAltitude{
+ --lift-size:clamp(48px,var(--action) * .75,56px);
+ display:grid;gap:10px;position:absolute;z-index:4;right:var(--ax);
+ bottom:calc(var(--bot-rail) + 12px + env(safe-area-inset-bottom))
+}
+.touchMode #instant #instantAltitude button{
+ width:var(--lift-size);height:var(--lift-size);font-size:13px;border-radius:50%;padding:0;touch-action:none;
+ box-shadow:0 0 0 4px #12253757,0 5px 16px #001d3450
+}
 .touchMode #instantStick{
  display:grid;position:absolute;z-index:4;
  bottom:calc(var(--bot-rail) + 12px + env(safe-area-inset-bottom))

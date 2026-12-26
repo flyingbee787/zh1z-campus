@@ -255,9 +255,9 @@ body.touchMode:has(#pitch:not([hidden])) #touchHud #laugh{
 }
 body.touchMode #pitch #shoot{right:calc(var(--ax) + var(--gap))}
 .touchMode.riding #touchAltitude{display:contents}
-.touchMode.riding #touchAltitude button{background:#144c5ce8;color:#fff;border:2px solid #a3eee2;font-size:15px;font-weight:bold}
-.touchMode.riding #touchAltitude button:first-child{background:linear-gradient(145deg,#ffeb93,#fbc04d);color:#402600;border-color:#fff1b5}
-.touchMode.riding #touchAltitude button:active,#touchHud #broom:active{scale:.92}
+:is(.touchMode.riding #touchAltitude,.touchMode #instantAltitude) button{background:#144c5ce8;color:#fff;border:2px solid #a3eee2;font-size:15px;font-weight:bold}
+:is(.touchMode.riding #touchAltitude,.touchMode #instantAltitude) button:first-child{background:linear-gradient(145deg,#ffeb93,#fbc04d);color:#402600;border-color:#fff1b5}
+:is(.touchMode.riding #touchAltitude,.touchMode #instantAltitude) button:active,#touchHud #broom:active{scale:.92}
 @media(max-width:410px){
  body.touchMode{--action:clamp(58px,17.5vw,70px);--ax:calc(var(--rightEdge) + 12px);--ay:calc(var(--bottomEdge) + 44px)}
 }

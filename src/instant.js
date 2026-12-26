@@ -5,7 +5,7 @@ import {bindStick} from './mobile.js';
 
 const el=id=>document.getElementById(id);
 const clamp=T.MathUtils.clamp;
-const moves=['KeyW','KeyA','KeyS','KeyD'];
+const moves=['KeyW','KeyA','KeyS','KeyD','KeyE','KeyQ'];
 
 // 4 mm side margins, 6 mm above the image and 18 mm below.
 function paper(image){
@@ -68,24 +68,51 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
  const keys=new Set(),captured=new Set(),pointers=new Map(),delta=new T.Vector3();
  const stick=el('instantStick'),axis={x:0,z:0,power:0};
  const centerStick=bindStick(stick,axis,startMoving);
+ const altitude=el('instantAltitude');
+ let liftFinger=null,lift=0,liftMoved=false;
+ function resetTouch(){
+   centerStick();pointers.clear();liftFinger=null;lift=0
+ }
+ for(const button of altitude.children){
+   const direction=button.id==='miniUp'?1:-1;
+   button.onpointerdown=e=>{
+     if(e.button!==0||liftFinger!==null)return;
+     e.preventDefault();
+     button.setPointerCapture(e.pointerId);
+     liftFinger=e.pointerId;lift=direction;liftMoved=false;startMoving()
+   };
+   button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
+     if(e.pointerId!==liftFinger)return;
+     if(e.type==='pointerup'&&!liftMoved)nudge();
+     liftFinger=null;lift=0
+   };
+   // Also support a quick tap between frames or an assistive click.
+   button.onclick=e=>{if(!e.detail)nudge()};
+   function nudge(){
+     camera.position.y+=direction*(near?.025:.15);redraw()
+   }
+ }
  let film,near=false,shoot=false;
  let last,animation,shot=0;
  function layout(){
    // The stick and the fingers on the viewfinder use screen coordinates.
-   centerStick();pointers.clear();
+   resetTouch();
    const width=innerWidth,height=innerHeight;
    const camW=Math.min(width-16,clamp(height*.48,210,456));
    const top=camW*116/460;
    dialog.style.setProperty('--bot-rail',clamp(height*.1,58,78)+'px');
    const bottom=height-el('miniBottom').getBoundingClientRect().top;
-   const stickBox=stick.getBoundingClientRect();
+   const stickBox=stick.getBoundingClientRect(),liftBox=altitude.getBoundingClientRect();
    const start=top+(height>470?30:9);
    let end=height-bottom-7;
-   // Leave room below the frame if the stick won't fit beside it.
-   const stacked=stickBox.width>0 && (width-(end-start)*46/62)/2<stickBox.right+8;
-   if(stacked)end=stickBox.top-8;
+   // Keep both movement controls clear of the viewfinder.
+   const sideMargin=stickBox.width?Math.max(stickBox.right,width-liftBox.left):0;
+   const sideWidth=width-2*(sideMargin+8);
+   const aboveControls=Math.min(stickBox.top-8,liftBox.top-20);
+   const stacked=stickBox.width>0&&sideWidth<Math.max(1,aboveControls-start)*46/62;
+   if(stacked)end=aboveControls;
    dialog.classList.toggle('stacked',stacked);
-   const w=Math.min(width-16,Math.max(1,end-start)*46/62),h=w*62/46;
+   const w=Math.min(stacked?width-16:sideWidth,Math.max(1,end-start)*46/62),h=w*62/46;
    const center=(start+end)/2;
    Object.assign(frame.style,{left:(width-w)/2+'px',top:center-h/2+'px',width:w+'px',height:h+'px'});
    const paperW=camW*284/460,paperH=paperW*86/54,slot=top*88.5/116;
@@ -132,14 +159,14 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
    el('downloadHint').hidden=save.hidden=mobile;
    view.hidden=!mobile;
    el('instantTips').textContent=document.body.classList.contains('touchMode')?
-     '摇杆移动机位　拖动转向　双指平移或捏合':'WASD 移动　拖动转向　空格拍照';
+     '左手摇杆移动　右手按住升降　拖动转向　双指平移或捏合':'WASD 移动　Q 降 / E 升　拖动转向　空格拍照';
    dialog.showModal();
    if(!mobile)shutter.focus({preventScroll:true});
    showSelf.checked=showOthers.checked=showIds.checked=true;
    updateVisibility();zone(false);layout();redraw()
  }
  function stop(){
-   centerStick();keys.clear();pointers.clear();cancelAnimationFrame(animation);animation=0
+   resetTouch();keys.clear();cancelAnimationFrame(animation);animation=0
  }
  function dismiss(){
    showOptions(false);
@@ -240,9 +267,13 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
    last=now;
    if(axis.power)delta.set(axis.x,0,axis.z).multiplyScalar(axis.power);
    else delta.set(keys.has('KeyD')-keys.has('KeyA'),0,keys.has('KeyS')-keys.has('KeyW')).normalize();
-   camera.position.addScaledVector(delta.applyQuaternion(camera.quaternion),(near?1:6)*dt);
+   // Height is world-aligned even when the lens points up or down.
+   delta.applyQuaternion(camera.quaternion);
+   if(lift&&dt>0)liftMoved=true;
+   delta.y+=(lift||keys.has('KeyE')-keys.has('KeyQ'))*.5;
+   camera.position.addScaledVector(delta,(near?1:6)*dt);
    if(delta.lengthSq())redraw();
-   if(keys.size||axis.power)animation=requestAnimationFrame(move)
+   if(keys.size||axis.power||lift)animation=requestAnimationFrame(move)
  }
  window.addEventListener('keydown',e=>{
    const code=e.code;
@@ -253,7 +284,7 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
    }
    e.stopImmediatePropagation();
    if(preview.open||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
-   if(code==='Space'&&options.contains(e.target))return;
+   if(code==='Space'&&(options.contains(e.target)||altitude.contains(e.target)))return;
    captured.add(code);
    if(code!=='KeyI'&&code!=='Space'&&!moves.includes(code))return;
    e.preventDefault();
