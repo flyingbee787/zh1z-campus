@@ -298,5 +298,5 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
    scheduleView()
  };
  surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=e=>pointers.delete(e.pointerId);
- return {camera,open,close,render,layout,get session(){return session},get hideSelf(){return hideSelf},get active(){return dialog.open},get hideOthers(){return hideOthers}}
+ return {camera,open,close,render,layout,get shooting(){return shoot},get session(){return session},get hideSelf(){return hideSelf},get active(){return dialog.open},get hideOthers(){return hideOthers}}
 }

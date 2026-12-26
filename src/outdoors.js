@@ -160,7 +160,16 @@ function portal(c){
 }
 export function travel(from,c,goal,stop='0'){
  const dest=goal?.k?goal:null;
- if(c&&c.k===dest?.k)return {points:plan(routeGraph(c),from,stop),entry:0,leave:0};
+ if(c&&c.k===dest?.k){
+   if(parseInt(stop,10)>=c.n&&dest.landingOnly){
+     const level=String(c.n-1);
+     const a=plan(routeGraph(c),from,level);
+     if(!a.length)return null;
+     const b=plan(routeGraph(dest),a.at(-1),stop);
+     return b.length?{points:joinPaths(a,b),entry:a.length-1,leave:a.length-1,source:c,arrival:dest}:null
+   }
+   return {points:plan(routeGraph(c),from,stop),entry:0,leave:0}
+ }
  const route=overpass(c,dest,from,parseInt(stop,10));
  if(route){
    const {source,dest:end,i,line,mid}=route;
@@ -170,7 +179,11 @@ export function travel(from,c,goal,stop='0'){
      if(c!==source){
         const rise=plan(routeGraph(c),from,level);
         a=joinPaths(rise,plan(routeGraph(source),rise.at(-1),level))
-     }else a=plan(routeGraph(source),from,level)
+     }else{
+        // A corridor can meet the bridge at the opposite end from its only stair.
+        const g=routeGraph(source),end=g.targets[level+'hallEnd'];
+        a=plan(g,from,end&&dist(end,line[0])<.1?level+'hallEnd':level)
+     }
    }
    const cross=joinPaths(a,line),b=plan(routeGraph(end),line.at(-1),stop);
    if(b.length)return {points:joinPaths(cross,b),entry:cross.length-1,leave:a.length-1,

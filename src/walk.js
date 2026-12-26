@@ -78,6 +78,11 @@ export function graph(c){
     const z=c.z+i*c.step,h=c.step;
     const root=c.broad?[...c.roots[i],z]:pt(shaft,0,1.34,z);
     nodes.push(root);targets[i]=root;
+    if(c.restBay){
+       const end=follow(root,pt(c.restBay,0,1.34,z));
+       targets[i+'hallEnd']=end;
+       follow(end,pt(c.restBay,0,-c.restBay.depth+.85,z))
+    }
     if(i){
       let arrival=targets[i+'top'];
       if(i===c.start){
@@ -97,7 +102,7 @@ export function graph(c){
     if(c.facility){
        if(c.entry&&!i)targets['0gate']=[...c.entry,z];
        if(floorGrid(c,i))for(const [k,[p]] of Object.entries(c.destinations?.[i]||c.spots))targets[i+k]=[...p,c.theater?theaterHeight(c,i,...p):z]
-    }else{
+    }else if(c.landingOnly!==i+1){
        for(const [x,y] of shaft.wash)p=follow(p,[x,y,z]);
        targets[i+'wash']=p;
        const w=washes[c.wc];
@@ -448,6 +453,7 @@ export function makeSurface(c){
     }
     for(const t of cs){
        if(t.start&&prev<t.z+t.start*t.step-.1)continue;
+       if(t.n<c.n&&prev>t.z+(t.n-1)*t.step+.25)continue;
        const [u,v]=local(t,x,y);
        if(t.transverse&&Math.abs(u)<1.735){
           const {front,rear,end,reach}=t.transverse;
@@ -478,6 +484,11 @@ export function makeSurface(c){
     }
     if(!level||c.facility)return null;
     const floor=Math.round((z-c.z)/c.step);
+    if(c.landingOnly===floor+1)return null;
+    if(c.restBay){
+       const [u,v]=local(c.restBay,x,y);
+       if(Math.abs(u)<1.38&&v> -c.restBay.depth+.45&&v<2.27)return z
+    }
     if(k===29&&floor===4&&onTerrace(x,y))return 17.911;
     if(upper&&floor===2){
         const [dx,dy]=local(upper,x,y);
