@@ -9,7 +9,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parents[1] / 'output/site'
-os.environ.update(CAMPUS_FOOTBALL='1', CAMPUS_PORT='18785',
+os.environ.update(CAMPUS_PRIVATE='1', CAMPUS_FOOTBALL='1', CAMPUS_PORT='18785',
                   CAMPUS_ORIGINS='http://127.0.0.1:18784 http://localhost:18784')
 import server
 

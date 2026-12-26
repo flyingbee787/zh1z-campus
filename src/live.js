@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {createInbox} from './inbox.js';
 import {characterId,characterOptions,createAvatar,defaultCharacter,disposeAppearance} from './characters.js';
 import {colors,kits,reactions,hex,panel} from './live-panel.js';
 import {football} from './football.js';
@@ -70,6 +71,9 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
  }
  let enabled=!preview&&saved.enabled!==false,ws,id=0,retry=0,attempts=0,unread=0,last='',lastAt=0,toastTimer,editTimer;
  let active='look',localCharacter,localTint=-1,localKit=-1,paused=false;
+ const inbox=createInbox({people,muted,send,toast,roster,chat:()=>tab('chat'),
+    visible:()=>!card.hidden&&active==='chat',count:()=>unread,
+    read:()=>{unread=0},self:()=>id,refresh});
  function save(){
     dyes[dyeSlot(character)]=color;
     try{localStorage.setItem(storageKey,JSON.stringify({name,color,kit,character,enabled,dyes}))}catch{}
@@ -104,7 +108,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
     $('liveToast').hidden=true;
     card.scrollTop=0;
     if(key==='chat'){
-       unread=0;$('unread').textContent='';$('messages').scrollTop=$('messages').scrollHeight
+       inbox.enter()
     }
  }
  function toast(text){
@@ -178,7 +182,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
  };
  $('sendChat').onsubmit=e=>{
     e.preventDefault();const text=$('words').value.trim();
-    if(id&&text&&send('say',$('scope').value,text))$('words').value=''
+    if(!inbox.privateMode&&id&&text&&send('say',$('scope').value,text))$('words').value=''
  };
  function roster(){
     $('roster').replaceChildren();
@@ -187,7 +191,9 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
        line.className='row';dot.style.background=hex(p.color);
        line.append(dot,p.name);
        b.textContent=key===id?'我':muted.has(key)?'取消屏蔽':'屏蔽';b.disabled=key===id;
-       b.onclick=()=>{if(muted.has(key))muted.delete(key);else muted.add(key);roster();refresh()};
+       if(key!==id)inbox.addInvite(line,key);
+       b.onclick=()=>{if(muted.has(key))muted.delete(key);else muted.add(key);
+          inbox.block(key,muted.has(key));roster();refresh()};
        line.append(b);$('roster').append(line)
     }
     if(!people.size)$('roster').textContent='暂未加入公共校园'
@@ -199,7 +205,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
     characters.delete(key)
  }
  function clear(){
-    nearby.silence();
+    inbox.disconnect();nearby.silence();
     field?.clear();
     crowd?.hide();
     for(const key of characters.keys())remove(key);
@@ -236,6 +242,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
        if(dirty)refresh();return
     }
     const [op,a,b,c,d,...features]=JSON.parse(data);
+    if(op==='private'){inbox.receive(a,b,c,d,...features);return}
     if(op==='fieldExit'){field?.clear();refresh();return}
     if(op==='ballEvent'){field?.event(a,b,c);return}
     if(op==='strike'){
@@ -249,6 +256,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
     if(op==='miss'){field?.miss();return}
     if(op==='self'){
        brooms=features.includes('broom-v1');
+       if(features.includes('private-v1'))inbox.start();
        if(features.includes('football-v1')&&document.body.dataset.sport){
           field??=football(scene,getPlayer,send,refresh,canvas);
           send('football')
@@ -269,18 +277,19 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
              name=n;hint('昵称重复，已分配 '+n,true);look()
           }
        }
-       status('在线');roster();refresh();return
+       status('在线');roster();inbox.peopleChanged();refresh();return
     }
     if(op==='slow'){$('chatNote').textContent='发送太快，请稍等两秒';return}
     const p=people.get(a);if(!p||muted.has(a))return;
     if(op==='say'){
        const row=document.createElement('p'),author=document.createElement('b'),log=$('messages');
        author.textContent=(b==='near'?'附近':'全服')+' · '+p.name+' ';
+       if(a!==id)inbox.link(author,a);
        const atEnd=log.scrollHeight-log.scrollTop-log.clientHeight<12;
        row.append(author,c);log.append(row);if(log.childElementCount>60)log.firstChild.remove();
        $('chatNote').textContent='';
        if(atEnd||a===id)log.scrollTop=log.scrollHeight;
-       if(card.hidden||active!=='chat'){$('unread').textContent=String(++unread);toast(p.name+' · '+c)}
+       if(card.hidden||active!=='chat'||inbox.privateMode){unread++;inbox.badge();toast(p.name+' · '+c)}
     }
     if(op==='emote'){
        p.emoji=reactions[b];p.until=performance.now()+2600;
