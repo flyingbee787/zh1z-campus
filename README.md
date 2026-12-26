@@ -14,9 +14,11 @@
 # 以下为100%AI生成，如果要协作建议进群直接群内沟通
 ## 一起建地图
 
-只想建模？从 [分区下载表](maps/README.md) 选一个地点，解压后用 Blender 4.5 LTS 打开。首批有艺体楼七楼、孔雀园、博物馆等 9 区。无需安装 Git 或启动游戏。
+**[全校 54 个 Blender 分区下载](maps/README.md)** · [认领与交稿](maps/GUIDE.md) · [打包下载全部分区](https://github.com/revalue-o/zh1z-campus/archive/refs/tags/kits-18a8b2c4-v1.zip)
 
-先在 [Issues](https://github.com/revalue-o/zh1z-campus/issues) 或上方 QQ 群认领，完成后按[交稿说明](maps/GUIDE.md)提交局部工程、截图和改动清单。
+教室可以改了。教学楼按整栋下载，一栋包含所有楼层。比如要改教学楼 4 栋二楼的桌椅，下载 [尚德楼③](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/sd3.zip)，在「01 编辑」里搜索「2F」或「课桌椅」。宿舍、饭堂、体育设施、道路和绿化也有对应工程。
+
+先在上方 QQ 群或 [Issues](https://github.com/revalue-o/zh1z-campus/issues) 认领具体物件。解压后用 Blender 4.5 LTS 打开并另存工作稿，交回局部工程、截图和改动清单。只参与建模无需 Git 或启动游戏。请保留下载的原 ZIP，勿把工作稿放在游戏的 output 目录。
 
 ## 第一次运行
 

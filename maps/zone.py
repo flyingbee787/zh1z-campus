@@ -13,6 +13,41 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 ZONES = json.loads((HERE / "zones.json").read_bytes())
+MEMBERS = json.loads((HERE / "members.json").read_bytes())
+LEGACY = json.loads((HERE / "legacy.json").read_bytes())
+EXCLUDED = {"摄影棚地面"}  # Render backdrop, outside the campus.
+
+
+def owns(key, name):
+    return name.startswith((*ZONES[key][1], key + "_")) or name in MEMBERS.get(key, ())
+
+
+def ownership(objects):
+    owners = {}
+    for obj in objects:
+        if obj.type != 'MESH' or obj.hide_render or obj.name in EXCLUDED:
+            continue
+        matches = [key for key in ZONES if owns(key, obj.name)]
+        need(len(matches) == 1, f"{obj.name} 归属异常 {matches}")
+        owners[obj.name] = matches[0]
+    need(set(owners.values()) == set(ZONES), "分区为空")
+    return owners
+
+
+def modifiers(o):
+    result = []
+    for mod in o.modifiers:
+        need(mod.type == 'BEVEL', o.name + " 请复核新增修改器")
+        props = {}
+        for prop in mod.bl_rna.properties:
+            if prop.is_readonly or prop.type in {'POINTER', 'COLLECTION'}:
+                continue
+            value = getattr(mod, prop.identifier)
+            props[prop.identifier] = list(value) if getattr(prop, 'is_array', False) else value
+        result.append(props)
+    return result
+
+
 EDIT, REF, ADD, DROP = "01 编辑", "02 参考（锁定）", "03 新增", "04 申请删除"
 
 
@@ -75,23 +110,71 @@ def palette(obj):
     return {m.name: rounded(m.diffuse_color) for m in obj.data.materials if m}
 
 
+def buffers(mesh):
+    # Use Blender's bulk API for foliage and repeated furniture. No custom data,
+    # scripts or links cross from the source scene into the blank kit.
+    from array import array
+    def read(items, attr, kind='i', size=1):
+        data = array(kind, [0]) * (len(items) * size)
+        items.foreach_get(attr, data)
+        return data
+    return (read(mesh.vertices, "co", "f", 3), read(mesh.loops, "vertex_index"),
+            read(mesh.polygons, "loop_start"), read(mesh.polygons, "material_index"),
+            read(mesh.polygons, "use_smooth", "b"),
+            {uv.name: read(uv.data, "uv", "f", 2) for uv in mesh.uv_layers})
+
+
+def kit_mesh(name, data, materials):
+    coords, indices, starts, slots, smooth, uvs = data
+    m = bpy.data.meshes.new(name)
+    for mat in materials:
+        m.materials.append(mat)
+    m.vertices.add(len(coords) // 3)
+    m.loops.add(len(indices))
+    m.polygons.add(len(starts))
+    m.vertices.foreach_set("co", coords)
+    m.loops.foreach_set("vertex_index", indices)
+    m.polygons.foreach_set("loop_start", starts)
+    m.polygons.foreach_set("material_index", slots)
+    m.polygons.foreach_set("use_smooth", smooth)
+    for key, values in uvs.items():
+        m.uv_layers.new(name=key, do_init=False).data.foreach_set("uv", values)
+    m.update(calc_edges=True)
+    return m
+
+
+def signature(o, master=False, data=None):
+    data = data or buffers(o.data)
+    h = hashlib.sha256()
+    for values in (*data[:-1], *data[-1].values()):
+        h.update(len(values).to_bytes(8, "little"))
+        h.update(values)
+    props = sorted((k, v.to_list() if hasattr(v, 'to_list') else str(v))
+                   for k, v in o.items() if k != '_RNA_UI') if master else []
+    h.update(encoded([list(data[-1]), [rounded(row) for row in o.matrix_world],
+                      [m.name if m else None for m in o.data.materials], props]))
+    return h.hexdigest()
+
+
 def make(master, key, dest):
     from mathutils import Vector
-    title, heads, refs = ZONES[key]
+    title, _, refs = ZONES[key]
     bpy.ops.wm.open_mainfile(filepath=str(master), load_ui=False, use_scripts=False)
-    original, colors, records = {}, {}, {}
+    owners = ownership(bpy.context.scene.objects)
+    original, colors, records, bevels = {}, {}, {}, {}
     for o in bpy.context.scene.objects:
-        if o.type != 'MESH' or o.hide_render or not o.name.startswith(tuple(heads + refs)):
+        if o.name not in owners or (owners[o.name] != key and not o.name.startswith(tuple(refs))):
             continue
-        if o.name.startswith(tuple(heads)):
+        data = buffers(o.data)
+        if owners[o.name] == key:
             need(not o.parent, o.name + " 有父级")
-            original[o.name] = fingerprint(o)
+            original[o.name] = signature(o, True, data)
+            bevels[o.name] = modifiers(o)
         colors.update(palette(o))
-        records[o.name] = (geometry(o), list(o.data.materials.keys()))
+        records[o.name] = (data, list(o.data.materials.keys()), o.matrix_world.copy())
     # Only numeric mesh data crosses into the new file. No Blender library paths.
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    from mathutils import Matrix
     mats = {}
     for name, color in colors.items():
         m = mats[name] = bpy.data.materials.new(name)
@@ -102,11 +185,11 @@ def make(master, key, dest):
         scene.collection.children.link(groups[label])
     groups[REF].hide_select = True
     edits = []
-    for name, (geo, slots) in records.items():
+    for name, (geo, slots, matrix) in records.items():
         editable = name in original
-        obj = bpy.data.objects.new(name, mesh_from(name, geo, [mats[m] for m in slots]))
+        obj = bpy.data.objects.new(name, kit_mesh(name, geo, [mats[m] for m in slots]))
         groups[EDIT if editable else REF].objects.link(obj)
-        obj.matrix_world = Matrix(geo["transform"])
+        obj.matrix_world = matrix
         obj.hide_select = not editable
         if editable:
             edits.append(obj)
@@ -133,9 +216,9 @@ def make(master, key, dest):
     bpy.ops.wm.open_mainfile(filepath=str(path), load_ui=False, use_scripts=False)
     need(not bpy.utils.blend_paths(), "存在外部路径")
     objs = list(bpy.context.scene.objects)
-    meta = dict(zone=key, title=title, master=digest(master.read_bytes()), original=original,
+    meta = dict(format=2, modifiers=bevels, zone=key, title=title, master=digest(master.read_bytes()), original=original,
                 bounds=[lo, hi], palette=colors, kit=digest(path.read_bytes()),
-                objects={o.name: digest(encoded([geometry(o), list(o.data.materials.keys())])) for o in objs})
+                objects={o.name: signature(o) for o in objs})
     (dest / (key + ".json")).write_bytes(encoded(meta))
     print(key, len(original), len(objs), path.stat().st_size, flush=True)
 
@@ -174,9 +257,12 @@ def inspect_file(file, meta, patch):
         for mat, color in palette(o).items():
             need(meta['palette'].get(mat) == color or (mat not in meta['palette'] and mat.startswith(key+'_')),
                  name + " 材质颜色改变或新材质缺少分区前缀 " + mat)
+        modern = meta.get("format") == 2
+        if not new and modern and signature(o) == meta["objects"][name]:
+            continue
         geo = geometry(o)
         names = list(o.data.materials.keys())
-        if not new and digest(encoded([geo, names])) == meta['objects'][name]:
+        if not new and not modern and digest(encoded([geo, names])) == meta['objects'][name]:
             continue
         need(group != REF, name + " 参考对象被改动")
         need(len(geo['faces']) and len(geo['vertices']) <= 500000 and names, name + " 需要有面、材质且不超过50万顶点")
@@ -188,6 +274,34 @@ def inspect_file(file, meta, patch):
                              materials=names, colors=palette(o), visual=o.get("collision") == "visual-only")
     patch.write_bytes(encoded(changes))
     print("检查通过", key, {n:c['action'] for n,c in changes.items()}, flush=True)
+
+
+def spatial_review(scene, changes, meta):
+    """World AABBs are review hints. A desk inside a building is expected."""
+    boxes = {o.name: bounds([o]) for o in scene.objects
+             if o.type == 'MESH' and not o.hide_render and o.name not in EXCLUDED}
+    review = {}
+    cache = {}
+    for n in changes:
+        if n not in boxes:
+            continue
+        a, b = boxes[n]
+        hits = [other for other, (lo, hi) in boxes.items() if other != n and
+                all(min(b[i], hi[i]) - max(a[i], lo[i]) > .001 for i in range(3))]
+        changed = []
+        for other in hits:
+            if other in changes:
+                continue
+            if other not in meta['original']:
+                continue
+            obj = scene.objects[other]
+            if other not in cache:
+                cache[other] = signature(obj, True) if meta.get('format') == 2 else fingerprint(obj)
+            if cache[other] != meta['original'][other]:
+                changed.append(other)
+        review[n] = dict(bounds=[a, b], overlaps=hits, changedNeighbors=changed)
+    return review
+
 
 def merge(master, meta, patch, out):
     from mathutils import Matrix
@@ -202,10 +316,17 @@ def merge(master, meta, patch, out):
         if c['action'] == 'add':
             if name in bpy.data.objects:
                 conflicts.append(name)
-        elif not obj or obj.type != 'MESH' or fingerprint(obj) != meta['original'][name]:
+        elif (not obj or obj.type != 'MESH' or obj.hide_render or obj.parent
+              or (signature(obj, True) if meta.get('format') == 2 else fingerprint(obj)) != meta['original'][name]
+              or ('modifiers' in meta and modifiers(obj) != meta['modifiers'][name])):
             conflicts.append(name)
     need(not conflicts, "母版冲突，请重新分区 " + str(conflicts))
     before = set(scene.objects.keys())
+    protected = {name: modifiers(scene.objects[name]) for name, c in changes.items()
+                 if c['action'] == 'replace'}
+    shared = {name: scene.objects[name].data for name in protected if scene.objects[name].data.users > 1}
+    siblings = {o.name: o.data for o in scene.objects if o.type == 'MESH'
+                and o.name not in changes and o.data in shared.values()}
     for name, c in changes.items():
         obj = scene.objects.get(name)
         if c['action'] == 'delete':
@@ -241,7 +362,10 @@ def merge(master, meta, patch, out):
         obj.matrix_world = Matrix(data['transform'])
     bpy.context.view_layer.update()
     after = set(scene.objects.keys())
+    need(all(scene.objects[n].data == mesh for n, mesh in siblings.items()), "共用网格被改动")
+    need(all(modifiers(scene.objects[n]) == mods for n, mods in protected.items()), "修改器被改动")
     need((before ^ after) == {n for n,c in changes.items() if c['action'] != 'replace'}, "对象清单异常")
+    patch.with_suffix('.review.json').write_bytes(encoded(spatial_review(scene, changes, meta)))
     bpy.ops.wm.save_as_mainfile(filepath=str(out), compress=True, relative_remap=True)
     print("已另存", out)
 
@@ -292,7 +416,12 @@ def cli():
         # Only trusted, maintainer-produced manifests define permissible objects.
         official = {line.split()[1]: line.split()[0] for line in
                     (HERE/'SHA256SUMS').read_text().splitlines()}
-        if digest(args.kit.read_bytes()) not in official.values():
+        checksum = digest(args.kit.read_bytes())
+        history = {line.split()[0] for lines in LEGACY['tags'].values() for line in lines if line.strip()}
+        legacy = checksum in history and checksum not in official.values()
+        if legacy:
+            print("历史分区，请人工复核最新楼体和参考物")
+        elif checksum not in official.values():
             need(args.cmd != 'merge' or args.local_kit,
                  '不是已发布的分区包，仅对自己导出的新包使用 --local-kit')
             print('注意：当前包与已发布版本不同')
@@ -301,12 +430,17 @@ def cli():
             meta = tmp/'baseline.json'
             meta.write_bytes(z.read(manifest))
         baseline = json.loads(meta.read_bytes())
-        need(baseline["zone"] in ZONES and all(n.startswith(tuple(ZONES[baseline["zone"]][1]))
-             for n in baseline["original"]), "不匹配的分区定义")
+        key = baseline["zone"]
+        if legacy:
+            prefixes = LEGACY["prefixes"].get(key, [])
+            valid = all(n.startswith(tuple(prefixes)) for n in baseline["original"])
+        else:
+            valid = key in ZONES and all(owns(key, n) for n in baseline["original"])
+        need(valid, "不匹配的分区定义")
         patch = tmp/'changes.json'
         run('check',args.submission.resolve(),meta,patch)
         changes = json.loads(patch.read_bytes())
-        report = dict(zone=json.loads(meta.read_bytes())['zone'],submission=digest(args.submission.read_bytes()),
+        report = dict(zone=key, archive=checksum, baseline=baseline['master'], submission=digest(args.submission.read_bytes()),
                       changes={n:dict(action=c['action'], faces=len(c.get('geometry',{}).get('faces',[])),
                                       materials=c.get('materials',[])) for n,c in changes.items()})
         if args.cmd == 'merge':
@@ -314,7 +448,8 @@ def cli():
             need(not removed or args.approve_deletions, '请先审核删除请求 ' + str(removed))
             report.update(master=digest(args.master.read_bytes()))
             run('merge',args.master.resolve(),meta,patch,args.output.resolve())
-            report.update(result=digest(args.output.read_bytes()))
+            report.update(result=digest(args.output.read_bytes()),
+                          review=json.loads(patch.with_suffix('.review.json').read_bytes()))
         dest = (args.output if args.cmd=='merge' else args.submission).with_suffix('.'+args.cmd+'.json')
         need(dest.resolve() not in (args.submission.resolve(), args.kit.resolve()), "报告路径冲突")
         dest.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')

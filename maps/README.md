@@ -1,71 +1,125 @@
-# 珠海一中 · Blender 分区协作
+# 全校 Blender 分区下载
 
-建模只需要 **Blender 4.5 LTS**。先在 [Issues](https://github.com/revalue-o/zh1z-campus/issues) 或 QQ 群 1134964794 留言认领，再下载一个 ZIP，解压并另存其中的 .blend。改完后把局部工程压成 ZIP，连同前后截图发回原帖或群里。无需操作全校母版，也不用安装 Git。
+**54 个工程 · 3,451 个可编辑校园网格对象 · Web V1.32**
 
-## 选一个区域
+[全部下载](https://github.com/revalue-o/zh1z-campus/archive/refs/tags/kits-18a8b2c4-v1.zip) · [逐包浏览](https://github.com/revalue-o/zh1z-campus/tree/kits-18a8b2c4-v1) · [交稿单](GUIDE.md) · [校验值](SHA256SUMS) · [维护与自检](MAINTAINERS.md)
 
-首次参与可试试给艺体楼七楼补充器材，或给耕读园补一组座椅。先核对现状和参考照片。建筑有些部分共用网格，认领时请注明具体对象。
+## 怎么改教室
 
-| 分区下载 | 可编辑 / 参考对象 | 大小 | 编辑范围 |
-| --- | ---: | ---: | --- |
-| [艺体楼七楼](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-79d51baa-v1/badminton.zip) | 9 / 4 | 0.57 MiB | 球场、球网、灯具、长窗、标识和长凳 |
-| [孔雀园](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-79d51baa-v1/peacock.zip) | 14 / 62 | 2.44 MiB | 网舍、孔雀、绿植和周边弧形步道 |
-| [博物馆](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-79d51baa-v1/museum.zip) | 16 / 94 | 2.06 MiB | 展厅、门窗、展板和告示牌 |
-| [耕读园](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-79d51baa-v1/garden.zip) | 30 / 57 | 4.63 MiB | 大小池、曲溪、亭桥、石卷和园路 |
-| [运动场](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-79d51baa-v1/pitch.zip) | 16 / 2 | 1.04 MiB | 跑道、主席台、裁判台、升旗台、歼-5 展区和足球场 |
-| [天文台](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-79d51baa-v1/tower.zip) | 4 / 165 | 1.41 MiB | 钟盘、穹顶、楼梯和观景层 |
-| [厚德楼②观景露台](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-79d51baa-v1/terrace.zip) | 4 / 202 | 2.31 MiB | 矮栏、护网、环椅和绿植 |
-| [图书馆](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-79d51baa-v1/library.zip) | 3 / 230 | 4.95 MiB | 主体与连廊 |
-| [西门](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-79d51baa-v1/west.zip) | 50 / 165 | 4.24 MiB | 门楼、车辆、停车位和街景 |
+1. 在 QQ 群 **1134964794** 或 [Issues](https://github.com/revalue-o/zh1z-campus/issues) 报楼名、楼层、对象和预计交稿时间。同栋不同物件可以并行。共用同一墙体或楼板时先协调。
+2. 点下表楼名下载 ZIP，解压后用 **Blender 4.5 LTS** 打开 .blend 并另存。无需 Git。保留原 ZIP 和 JSON，别用游戏缓存当工作稿。
+3. 教学楼每栋一个工程，包含全部楼层。例如 [尚德楼③](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/sd3.zip) 的二楼可搜索「2F」「课桌椅」「讲台」。选中对象后按小键盘句号聚焦，按小键盘 / 隔离。搜不到时用大纲视图按位置找，部分楼体跨层共用一张网格。
+4. 按[交稿单](GUIDE.md)把工作稿压成 ZIP，附前后截图发回群内维护者或原 Issue。地图更新后仍可按开工时的原包交稿。
 
-[打包下载全部分区](https://github.com/revalue-o/zh1z-campus/archive/refs/tags/kits-79d51baa-v1.zip) · [浏览标签中的文件](https://github.com/revalue-o/zh1z-campus/tree/kits-79d51baa-v1) · [校验值](SHA256SUMS) · [交稿说明与模板](GUIDE.md)
-
-V3.2.0 分区来自 Web 母版 79d51baa，模型摘要前缀 fffea98764ad63f8。包内 JSON 记录原始对象和校验信息，请保留原 ZIP。参考集合只为对齐，不包含完整周边环境。工程使用简化颜色预览，保留原位置和 UV。已有材质在合并时按名称复用母版对应材质。
-
-| 集合 | 用法 |
+| Blender 集合 | 操作 |
 | --- | --- |
-| 01 编辑 | 修改已有对象，保留名称 |
-| 02 参考（锁定） | 只用于对齐 |
-| 03 新增 | 用 M 移入新物体，物体名与新材质名都以分区键加下划线开头，如 `garden_seat` |
-| 04 申请删除 | 移入想移除的原物体并说明原因。直接删除会导致校验失败 |
+| 01 编辑 | 改现有网格，保留名称、世界位置基准、材质名和 UV |
+| 02 参考（锁定） | 仅用于对齐。有的包不带参考物，周边环境省略 |
+| 03 新增 | 按 M 移入。新物体与新材质均以分区键和下划线开头，如 sd3_poster |
+| 04 申请删除 | 将拟删除的原物体移到这里，写清理由，勿直接删除 |
 
-已用 [V3.1.0 分区包](https://github.com/revalue-o/zh1z-campus/tree/kits-2bd09d22-v1)、[V2.11 分区包](https://github.com/revalue-o/zh1z-campus/tree/kits-481ccbc5-v1) 或[旧版分区包](https://github.com/revalue-o/zh1z-campus/tree/kits-536e5891-v1)开工的同学，请保留原包和版本号，交稿时注明基线。维护者需用对应版本的校验值核对原包，再检查与最新母版的冲突。
+## 下载目录
 
-## 可选自检
+按楼名或旧称查找。点击名称下载单个 ZIP。表中数字按 Blender 物件计数，一件可能包含多套桌椅。教学楼室内、校医室和游泳馆随所在楼栋提供。至美楼五、六栋共用楼体，合在一个包内。厚德楼②露台和艺体楼七楼已并入整栋。
 
-需要 Python 3.10+ 和 Blender 4.5。下面在仓库根目录执行。脚本优先读取 BLENDER 环境变量，其次查找 PATH 和 Windows 默认安装位置。如果 Blender 装在其他地方，先在 PowerShell 设置路径。
+### 教学楼、实验楼与行政楼
 
-```powershell
-$env:BLENDER = 'D:\Blender 4.5\blender.exe'
-python -X utf8 maps/zone.py check badminton.zip my-work.blend
-```
+| 分区下载 | 分区键 | 可编辑 | 参考 | 大小 |
+| --- | --- | ---: | ---: | ---: |
+| [立德楼①（教学楼1栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/ld1.zip) | ld1 | 66 | 1 | 0.82 MiB |
+| [立德楼②（教学楼2栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/ld2.zip) | ld2 | 103 | 1 | 0.94 MiB |
+| [立德楼③（教学楼3栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/ld3.zip) | ld3 | 99 | 1 | 0.80 MiB |
+| [尚德楼①（实验楼2栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/sd1.zip) | sd1 | 66 | 1 | 0.74 MiB |
+| [尚德楼②（实验楼3栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/sd2.zip) | sd2 | 67 | 1 | 0.78 MiB |
+| [尚德楼③（教学楼4栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/sd3.zip) | sd3 | 106 | 1 | 0.90 MiB |
+| [格致楼①（行政楼西）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/gz1.zip) | gz1 | 164 | 1 | 1.03 MiB |
+| [格致楼②（行政楼东）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/gz2.zip) | gz2 | 65 | 1 | 0.71 MiB |
+| [格致楼③（实验楼1栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/gz3.zip) | gz3 | 65 | 1 | 0.71 MiB |
+| [厚德楼①（高三楼）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/hd1.zip) | hd1 | 228 | 1 | 1.68 MiB |
+| [厚德楼②（高三楼对面）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/hd2.zip) | hd2 | 208 | 1 | 2.50 MiB |
+| [笃行楼（新楼、校医室、游泳馆）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/duxing.zip) | duxing | 224 | 1 | 1.91 MiB |
 
-第一个参数是下载的原 ZIP，第二个是改好的 .blend。通过后同目录生成 my-work.check.json，列出新增、替换、申请删除的对象、面数和材质。空清单表示没有检测到可合并的几何变化。请检查是否只改了节点、灯光或其他不支持的属性。
+### 阶梯教室与公共建筑
 
-## 维护者操作
+| 分区下载 | 分区键 | 可编辑 | 参考 | 大小 |
+| --- | --- | ---: | ---: | ---: |
+| [北阶梯教室](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/northhall.zip) | northhall | 8 | 2 | 0.53 MiB |
+| [南阶梯教室](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/southhall.zip) | southhall | 8 | 2 | 0.53 MiB |
+| [报告厅](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/report.zip) | report | 1 | 2 | 0.26 MiB |
+| [艺体楼（含七楼羽毛球馆）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/badminton.zip) | badminton | 30 | 1 | 1.41 MiB |
+| [图书馆与连廊](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/library.zip) | library | 3 | 1 | 2.57 MiB |
+| [梦想剧场](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/theater.zip) | theater | 62 | 1 | 1.62 MiB |
+| [博物馆](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/museum.zip) | museum | 16 | 1 | 0.44 MiB |
+| [天文台与钟楼](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/tower.zip) | tower | 4 | 1 | 0.46 MiB |
 
-1. 使用自己保管的分区原包和最新 Web 母版。交稿文件按不可信输入处理。在无凭据、隔离的环境检查，禁用自动运行脚本。工具会用独立 Blender 进程读取投稿，再通过几何数据重建改动。禁用自动运行不提供完整安全隔离。
-2. 先 check，复核对象、截图和素材授权。工具只支持无父级的静态网格，不导入作者的脚本、节点树和任意自定义属性。新对象可设置字符串 collision=visual-only。范围限制为原可编辑区包围盒向各方向扩展 4 米。单件变更最多 50 万顶点。需要例外时先协调分区。
-3. merge 只写新文件。申请删除默认拒绝，逐项审查后才能附加 `--approve-deletions`。没有改动的对象不会被替换。若目标的几何、位置、材质槽或对象属性已变，或新增对象重名，停止并重新发包。不同物体间的空间重叠、材质节点和修改器的变化仍需人工检查。
+### 宿舍与教师公寓
 
-```powershell
-python -X utf8 maps/zone.py merge badminton.zip my-work.blend latest.blend candidate-1.blend
-python -X utf8 maps/zone.py merge peacock.zip another.blend candidate-1.blend candidate-2.blend
-```
+| 分区下载 | 分区键 | 可编辑 | 参考 | 大小 |
+| --- | --- | ---: | ---: | ---: |
+| [至诚楼（男生一栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/dorm1.zip) | dorm1 | 115 | 0 | 1.88 MiB |
+| [至明楼（男生二栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/dorm2.zip) | dorm2 | 115 | 0 | 1.85 MiB |
+| [至贤楼（男生三栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/dorm3.zip) | dorm3 | 115 | 0 | 1.88 MiB |
+| [至善楼（女生四栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/dorm4.zip) | dorm4 | 72 | 0 | 1.32 MiB |
+| [至美楼（女生五、六栋共用楼体）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/dorm56.zip) | dorm56 | 67 | 0 | 1.33 MiB |
+| [雁德楼（教师公寓1）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/staff1.zip) | staff1 | 16 | 0 | 0.50 MiB |
+| [教师公寓2](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/staff2.zip) | staff2 | 2 | 0 | 0.30 MiB |
 
-4. 保存旁边的 .merge.json，记录作者与 Issue。检查新增物体是否影响导航、碰撞、相机和灯光。涉及球门要同步检查足球规则。候选稿仍需另行导出 GLB，在本地进行网页回归。合并不会更新线上地图。
-5. 更新 [分区表](zones.json) 时，每行依次是显示名、可编辑对象名前缀、参考对象名前缀。按前缀匹配，请检查匹配范围。生成新包请用空目录，去掉 --only 即导出全部。新包与已发布校验值不同，仅维护者自己生成并检查过的新包可通过 `--local-kit` 参数试合并。正式发布时同步维护标签、校验值与本表。
+### 饭堂、外院与饮水区
 
-```powershell
-python -X utf8 maps/zone.py make latest.blend output/new-kits --only garden
-```
+| 分区下载 | 分区键 | 可编辑 | 参考 | 大小 |
+| --- | --- | ---: | ---: | ---: |
+| [一饭堂（含长桌）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/dining1.zip) | dining1 | 181 | 1 | 0.80 MiB |
+| [二饭堂（含长桌）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/dining2.zip) | dining2 | 118 | 1 | 1.38 MiB |
+| [饭堂外院与游泳馆侧院](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/yard.zip) | yard | 4 | 0 | 0.28 MiB |
+| [疯狂水世界与瓶装水排](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/water.zip) | water | 321 | 1 | 3.37 MiB |
 
-### 回归演练
+### 体育设施
 
-用匹配的原始母版与已发布的 9 个 ZIP 所在目录执行下列测试，先显式设置 BLENDER。脚本在临时目录制造两份投稿，检查参考物、删除审批和重复合入冲突，再比对全校对象，原母版保持不变。
+| 分区下载 | 分区键 | 可编辑 | 参考 | 大小 |
+| --- | --- | ---: | ---: | ---: |
+| [体育馆](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/gym.zip) | gym | 3 | 1 | 1.02 MiB |
+| [运动场、足球场与歼五展区](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/pitch.zip) | pitch | 17 | 1 | 1.04 MiB |
+| [高三网球场](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/tennis.zip) | tennis | 33 | 0 | 3.72 MiB |
+| [东南角篮球棚](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/basket.zip) | basket | 3 | 0 | 0.42 MiB |
+| [宿舍区与厚德楼旁篮球场](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/courts.zip) | courts | 2 | 0 | 0.16 MiB |
+| [室外排球场](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/volley.zip) | volley | 4 | 0 | 0.10 MiB |
 
-```powershell
-python -X utf8 maps/test_zones.py latest.blend output/kits-79d51baa
-```
+### 园林与广场
 
-分区工程包含基于 [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 的校园地理数据，适用 ODbL 1.0。原创工具代码沿用仓库 MIT 许可。
+| 分区下载 | 分区键 | 可编辑 | 参考 | 大小 |
+| --- | --- | ---: | ---: | ---: |
+| [孔雀园](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/peacock.zip) | peacock | 14 | 16 | 1.35 MiB |
+| [耕读园与南侧步道](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/garden.zip) | garden | 37 | 2 | 3.24 MiB |
+| [创美泉](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/fountain.zip) | fountain | 2 | 1 | 0.24 MiB |
+| [胜券广场与四水归堂](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/square.zip) | square | 4 | 2 | 0.78 MiB |
+
+### 连廊、校门与道路
+
+| 分区下载 | 分区键 | 可编辑 | 参考 | 大小 |
+| --- | --- | ---: | ---: | ---: |
+| [教学区连廊与北端饮水平台](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/bridges.zip) | bridges | 6 | 1 | 0.42 MiB |
+| [厚德楼三拱连廊、内院与高三藤廊](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/arches.zip) | arches | 9 | 2 | 0.93 MiB |
+| [格致楼双塔、校门细部与中轴](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/axis.zip) | axis | 6 | 1 | 0.65 MiB |
+| [南门与苏铁](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/south.zip) | south | 14 | 1 | 0.82 MiB |
+| [东门与过街天桥](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/east.zip) | east | 3 | 2 | 0.80 MiB |
+| [西门、停车位与车辆](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/west.zip) | west | 50 | 0 | 3.17 MiB |
+| [校园基座、道路与步道](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/roads.zip) | roads | 3 | 1 | 0.30 MiB |
+
+### 绿化与乔木
+
+| 分区下载 | 分区键 | 可编辑 | 参考 | 大小 |
+| --- | --- | ---: | ---: | ---: |
+| [花园林带、庭院榕荫与棕榈大道](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/green.zip) | green | 29 | 0 | 2.22 MiB |
+| [北区林荫道与厚德楼树阵](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/grove.zip) | grove | 15 | 0 | 1.68 MiB |
+| [南区乔木](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/treesS.zip) | treesS | 177 | 0 | 19.90 MiB |
+| [教学区乔木](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/treesM.zip) | treesM | 172 | 0 | 19.62 MiB |
+| [生活区乔木](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/treesD.zip) | treesD | 85 | 0 | 8.51 MiB |
+| [北区乔木](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/treesN.zip) | treesN | 44 | 0 | 4.83 MiB |
+
+## 版本和范围
+
+本批标签为 `kits-18a8b2c4-v1`，来自 Web V1.32，配套地图原图摘要前缀为 `0ef00cb64b47e1f6`。游戏快照与建模包分开更新。已开工的旧包继续保留，详见[历史版本与冲突处理](MAINTAINERS.md)。
+
+每个可见校园网格只在一个包里可编辑。摄影棚背景地面、隐藏物、相机、光源和控制对象不参与分区。工程只提供静态网格及简单颜色，贴图、节点和母版倒角效果在合并时由维护者复核。部分道路、林带、栏杆跨区域共用网格，请先说明修改位置。乔木按世界坐标 Y 从南向北划为四组，边界为 −145、0、150 米。
+
+校园地理数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，适用 ODbL 1.0。原创工具代码沿用仓库 MIT 许可。

@@ -47,7 +47,7 @@ def compare(folder, master):
         result = {}
         for o in bpy.context.scene.objects:
             if o.type == 'MESH':
-                result[o.name] = zone.fingerprint(o)
+                result[o.name] = (zone.signature(o, True), zone.modifiers(o))
             else:
                 result[o.name] = str(o.matrix_world)
         return result
@@ -87,6 +87,7 @@ def test(folder, master, packs):
     run('peacock','peacock-edit.blend',one,two)
     run('peacock','peacock-edit.blend',two,folder/'conflict.blend',error='母版冲突')
     assert not (folder/'conflict.blend').exists()
+    assert 'badminton_test' in json.loads((folder / 'one.merge.json').read_bytes())['review']
     assert hashlib.sha256(master.read_bytes()).hexdigest() == sha
     blender('compare')
 
