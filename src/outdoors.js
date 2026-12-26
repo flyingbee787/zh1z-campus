@@ -224,10 +224,7 @@ export function travel(from,c,goal,stop='0'){
  // shorter route over the forecourt and the main stairs.
  const ramp=places.find(s=>s.name==='体育馆西坡道');
  if(!c&&dest?.k===17&&ramp&&dist(ramp.p,from)<.45){
-    const rampLine=[[-43,93.02,.685],[-38.17,95.69,1.41],[-29,97.78,2.96],[-24.2,97.78,2.96],
-        [-24.2,101.12,2.96],[-24.2,109.42,4.74],[-24.2,111.22,4.74],[-22.4,111.22,4.74],
-        [-14,111.08,6.54],[-10,111.08,6.54],[1,111.08,6.615]];
-    const points=[from,...rampLine.map(([u,v,h])=>[-94+.92*u-.392*v,182+.392*u+.92*v,h])];
+    const points=[from,...layout.westApproach];
     return {points:joinPaths(points,arrive),leave:0,entry:points.length}
  }
  const chain=[leave.at(-1),...portal(c),...portal(dest).reverse(),arrive[0]];
