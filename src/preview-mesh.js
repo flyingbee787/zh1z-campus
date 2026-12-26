@@ -3,6 +3,7 @@ import * as T from 'three';
 import {lightType} from './night.js';
 import {aviary,wireMaterial} from './aviary.js';
 import {hallMirrors} from './hall-mirror.js';
+import {campusWater} from './water.js';
 const grayscale=id=>/Window|Glass|Reveal|Recess|Metal|Frame|ClockMark|Scroll|Bronze/.test(id)?0x879397:
  /Garden|Turf|Hedge|Pond|Grass|Play|Leaf|Foliage|Trunk|Bole/.test(id)?0xb8c5bc:
  /Track|Asphalt|Court|Brick|Limestone|GreyTile/.test(id)?0xb2b1ac:0xeae8df;
@@ -136,17 +137,18 @@ function fill(batch,indices,items){
  }
  for(let n=0;n<indices.length;n++)active[n]=indices[n]
 }
-function prepare(s,renderer,shades,forest){
+function prepare(s,renderer,shades,forest,water){
  const groups=[],sets=new Map(),singles=[],plants=new Map();
  s.updateMatrixWorld(true);
+ s.traverse(water.register);
  const maxLayers=renderer.getContext().getParameter(renderer.getContext().MAX_ARRAY_TEXTURE_LAYERS);
  for(const a of [...s.children]){
-    const fit=a.userData.fitout!=null,water=a.userData.water_unit!=null,meal=a.userData.meal_unit!=null,bed=fit||water||meal||a.userData.dorm_unit!=null;
+    const fit=a.userData.fitout!=null,stock=a.userData.water_unit!=null,meal=a.userData.meal_unit!=null,bed=fit||stock||meal||a.userData.dorm_unit!=null;
     if(bed||Number.isInteger(a.userData.species)){
-       const id=fit?'fit-'+a.userData.wing+'-'+a.userData.fitout:water?'water-'+a.userData.water_unit:meal?'meal-'+a.userData.meal_unit:bed?'bed-'+a.userData.dorm_unit:a.userData.species;
+       const id=fit?'fit-'+a.userData.wing+'-'+a.userData.fitout:stock?'water-'+a.userData.water_unit:meal?'meal-'+a.userData.meal_unit:bed?'bed-'+a.userData.dorm_unit:a.userData.species;
        if(!plants.has(id)){
           const parts=[];a.traverse(o=>{if(o.isMesh)parts.push(o)});
-          plants.set(id,{id,parts,items:[],bed,meal,water,fit,wing:a.userData.wing})
+          plants.set(id,{id,parts,items:[],bed,meal,water:stock,fit,wing:a.userData.wing})
        }
        plants.get(id).items.push(a.matrixWorld.clone());s.remove(a);continue
     }
@@ -154,7 +156,7 @@ function prepare(s,renderer,shades,forest){
     if(a.isMesh){singles.push(a);continue}
     for(const o of [...a.children]){
        const m=o.material,g=o.geometry,img=m?.map?.image;
-       if(!o.isMesh||!g?.index||!g?.attributes?.uv||g.attributes.position.isInterleavedBufferAttribute||
+       if(water.has(o)||!o.isMesh||!g?.index||!g?.attributes?.uv||g.attributes.position.isInterleavedBufferAttribute||
           m.transparent||m.emissive?.getHex()||m.side!==T.DoubleSide||
           img&&(img.width!==img.height||!m.color.equals(new T.Color(0xffffff))||m.map.flipY)||
           !o.matrix.equals(identity)){
@@ -196,9 +198,11 @@ function prepare(s,renderer,shades,forest){
        w=w.clone();o.castShadow=false;
        for(const a of [m,w]){a.transparent=true;a.opacity=.14;a.depthWrite=false}
     }else if(!o.isInstancedMesh)w=w.clone();
+    water.finish(o,m);
     shades.push([o,m,w])
  };
  for(const o of singles)finish(o);
+ water.refreshMarks();
  for(const plant of plants.values()){
    const box=new T.Box3();
    plant.near={instances:[],active:[]};
@@ -279,16 +283,42 @@ function opaqueDepth(s,scene){
 }
 const identity=new T.Matrix4();
 export function optimize(s,R,shades,forest,scene){
- const {plants,solid}=prepare(s,R,shades,forest);
+ const coarse=matchMedia('(pointer:coarse)').matches;
+ const water=campusWater(R,scene,coarse);
+ const {plants,solid}=prepare(s,R,shades,forest,water);
  const hop=aviary(scene,s,shades);
  const mirrors=hallMirrors(s,scene,R,solid);
  const depth=opaqueDepth(s,scene);
  const frustum=new T.Frustum(),proj=new T.Matrix4();
+ const reflectedFrustum=new T.Frustum(),reflectionProj=new T.Matrix4();
+ function reflectInstances(camera,range,render){
+    reflectedFrustum.setFromProjectionMatrix(reflectionProj.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    const changed=[];
+    try{
+       for(const p of plants.values()){
+          if(p.bed||!p.near.instances[0]?.visible)continue;
+          const indices=[];
+          for(let i=0;i<p.items.length;i++){
+             const box=p.bounds[i];
+             if(range.intersectsBox(box)&&reflectedFrustum.intersectsBox(box))indices.push(i)
+          }
+          changed.push(p);
+          fill(p.near,p.distant?[]:indices,p.items);
+          if(p.distant)fill(p.far,indices,p.items)
+       }
+       render();
+    }finally{
+       for(const p of changed){
+          fill(p.near,p.drawNear,p.items);
+          if(p.distant)fill(p.far,p.drawFar,p.items)
+       }
+    }
+ }
  // A shadow pass also uploads all instance buffers. Three caches that upload
  // under the next frame id. Advance past it before replacing the visible set
  // so a single teleport cannot briefly draw the previous camera's furniture.
  let afterShadow=false;
- function before(camera,section,moving=false,avatar=null){
+ function before(camera,section,moving,avatar,waterState){
     if(afterShadow)R.info.render.frame++;
     afterShadow=R.shadowMap.enabled&&R.shadowMap.needsUpdate;
     depth.visible=!section&&R.domElement.width*R.domElement.height>1700000;
@@ -316,13 +346,16 @@ export function optimize(s,R,shades,forest,scene){
           p.detail[i]=detailed;
           (detailed?near:far).push(i)
        }
+       p.drawNear=near;p.drawFar=far;
        fill(p.near,near,p.items);
        if(p.distant)fill(p.far,far,p.items)
     }
     const hopping=hop?.(camera,frustum,section);
     mirrors?.(camera,frustum,section,avatar);
+    water.before(camera,frustum,{...waterState,avatar},solid,depth,reflectInstances);
     return hopping
  }
  before.geometry={solid,plants};
+ before.water=water;
  return before
 }

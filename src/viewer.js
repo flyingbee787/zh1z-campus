@@ -99,17 +99,35 @@ for(let step=1;step<=5;step++){
    }
 }
 // Draw on demand. Multiple orbit/pointer events in the same refresh only need one pass.
-let pending=0,settle=0,reduced=false,lightMode=false,inLayout=false;
+let pending=0,settle=0,reduced=false,lightMode=false,inLayout=false,waterTimer=0,pendingWater=false;
 const measure=el('perfPanel'),meter=el('meter'),fps=el('fps');
 let lastDraw=0,windowStart=0,frames=0,recent=0,reportTime=0,sleepTimer=0;
-function scheduleView(moving=true){
- if(inLayout||pending)return;
+function scheduleView(moving=true,forWater=false){
+ if(inLayout)return;
+ if(pending){if(!forWater)pendingWater=false;return}
+ pendingWater=forWater;
  pending=requestAnimationFrame(()=>{
-    pending=0;
+    const waterOnly=pendingWater;
+    pending=0;pendingWater=false;
+    if(waterOnly&&document.hidden)return;
     // A pending movement tick renders after stepping the motor. Let it own
     // this frame. redraw() cancels the fallback, unless movement just ended.
-    if(raf)scheduleView(moving);else redraw(moving)
+    if(raf)scheduleView(moving,waterOnly);else redraw(moving)
  })
+}
+function cancelWaterFrame(){
+ if(waterTimer){clearTimeout(waterTimer);waterTimer=0}
+ if(pendingWater){cancelAnimationFrame(pending);pending=0;pendingWater=false}
+}
+function scheduleWaterFrame(){
+ const water=visibleSet?.water;
+ if(waterTimer||pending||raf||inLayout||section||!colored||document.hidden||!water?.waiting())return;
+ waterTimer=setTimeout(()=>{
+    waterTimer=0;
+    if(pending||raf||inLayout||section||!colored||document.hidden)return;
+    if(water.wantsFrame())scheduleView(false,true);
+    else scheduleWaterFrame(); // Wait for the GPU sample without drawing another frame.
+ },water.interval);
 }
 function stats(moving){
  if(measure.hidden)return;
@@ -158,7 +176,8 @@ function motionSettings(moving){
  settle=want?setTimeout(()=>redraw(),210):0
 }
 function redraw(moving=false){
- if(!model||inLayout)return;
+ if(!visibleSet||inLayout)return;
+ cancelWaterFrame();
  if(pending){cancelAnimationFrame(pending);pending=0}
  motionSettings(moving);
  illuminate?.(night,section);
@@ -179,9 +198,11 @@ function redraw(moving=false){
  lens.updateMatrixWorld();
  drawLive?.(night);
  sky.position.copy(lens.position);
- const hopping=visibleSet?.(lens,section,reduced,visit?player.root:null);
- webgl.render(scene,lens);stats(moving);
+ const hopping=visibleSet(lens,section,reduced,visit?player.root:null,
+   {enabled:colored&&!section&&!document.hidden,night,trees});
+ visibleSet.water.render(lens);stats(moving);
  if(hopping&&!raf&&!document.hidden)scheduleView(false);
+ scheduleWaterFrame();
  if(section){
    for(const {el,node} of section.marks||[]){
       const p=node.clone().project(survey);
@@ -1220,7 +1241,10 @@ function startMoving(){if(!raf){last=performance.now();raf=requestAnimationFrame
 el('fly').onclick=()=>setFlying(camera!==fly);
 window.addEventListener('blur',halt);
 window.addEventListener('focus',()=>{if(visit&&(visit.guide||player.settling()))startMoving()});
-document.addEventListener('visibilitychange',halt);
+document.addEventListener('visibilitychange',()=>{
+ halt();cancelWaterFrame();
+ if(!document.hidden)scheduleView(false);
+});
 window.addEventListener('keydown',e=>{
  if(!model||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable]')||e.isComposing)return;
  if(visit&&player.m.riding&&(e.code==='Space'||e.code==='KeyE')){
