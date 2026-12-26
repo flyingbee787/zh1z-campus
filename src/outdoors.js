@@ -1,5 +1,5 @@
 // Campus grid and routing. Heights are measured in 5 cm units between walkable cells.
-import {field} from './campus-data.js';
+import {field,layout} from './campus-data.js';
 import {onGallery,overpass,joinPaths,deckHeight} from './links.js';
 export {onGallery};
 import {pt,cores,clamp,makeSurface,graph,plan,dist,entrances} from './walk.js';
@@ -159,8 +159,26 @@ function portal(c){
  if(!c||![206,208,209].includes(c.k))return [];
  const [a,b]=entrances[c.k];return [b,a].map(([x,y])=>[x,y,(grid[key(x,y)]&255)/20])
 }
+// Open stair on the east side of Victory Plaza. Keep the original classroom
+// stair cores for journeys that start elsewhere on campus.
+function plazaAscent(from,dest,stop){
+ const i=parseInt(stop,10);
+ if(![66,67].includes(dest?.k)||!(i>=1&&i<=3)||from[2]>.54||
+    from[0]<-74.05||from[0]>-70.65||from[1]<-200.45||from[1]>-198.22)return null;
+ const deck=layout.walkways.find(w=>w.points.palm&&w.levels.includes(i+1));
+ const z=dest.z+dest.step*i;
+ const line=['palm','j'+dest.k,String(dest.k)].map(k=>[...deck.points[k],z]);
+ const arrival=cores[deck.doors[dest.k]],rest=plan(routeGraph(arrival),line.at(-1),stop);
+ if(!rest.length)return null;
+ const rise=joinPaths([from],...layout.palmStair.slice(0,i),line);
+ return {points:joinPaths(rise,rest),leave:0,entry:rise.length-1,gallery:true,source:arrival,arrival}
+}
 export function travel(from,c,goal,stop='0'){
  const dest=goal?.k?goal:null;
+ if(!c){
+   const stair=plazaAscent(from,dest,stop);
+   if(stair)return stair
+ }
  if(c&&c.k===dest?.k){
    if(parseInt(stop,10)>=c.n&&dest.landingOnly){
      const level=String(c.n-1);

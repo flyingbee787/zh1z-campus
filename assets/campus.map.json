@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "mapId": "zhyz-meihua",
-  "revision": "e4777d001ac62aec5f6b2f245c32fef534d1ab1e6cf1be0ef37d4187fb53dbd0",
+  "revision": "6f3ae8eca344a5bc0a2cec05f6c2ab332dc6510d03132b044ce4018219e45b94",
   "geometry": "campus.glb",
-  "sha256": "0ef00cb64b47e1f6f4312c51cff1f4196cdcb9442eb4817bb9af590b08d835d7",
+  "sha256": "0fb9554abcec1d3367d6f806555e27adcbe7fc7ce96ffbabd2dd77091fc7fb5b",
   "units": "m",
   "up": "+Y",
   "killY": -6,
@@ -371,27 +371,27 @@
     "office": {
       "name": "立德楼② · 办公室",
       "position": [
-        -137.20761,
+        -141.92067,
         0.32,
-        98.92516
+        99.03498
       ],
       "lookAt": [
-        -138.86754,
+        -143.51628,
         1.51,
-        97.50344
+        97.61176
       ]
     },
     "office3": {
       "name": "立德楼③ · 办公室",
       "position": [
-        -137.34168,
+        -142.0636,
         0.32,
-        62.75301
+        62.81105
       ],
       "lookAt": [
-        -139.01763,
+        -143.66728,
         1.51,
-        61.3135
+        61.37065
       ]
     },
     "adminOffice": {

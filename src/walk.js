@@ -79,9 +79,12 @@ export function graph(c){
     const root=c.broad?[...c.roots[i],z]:pt(shaft,0,1.34,z);
     nodes.push(root);targets[i]=root;
     if(c.restBay){
-       const end=follow(root,pt(c.restBay,0,1.34,z));
+       let approach=root;
+       for(const [x,y] of c.approach||[])approach=follow(approach,[x,y,z]);
+       const end=follow(approach,pt(c.restBay,0,1.34,z));
        targets[i+'hallEnd']=end;
-       follow(end,pt(c.restBay,0,-c.restBay.depth+.85,z))
+       const back=follow(end,pt(c.restBay,0,-c.restBay.depth+.85,z));
+       if(c.restBay.eastRoom)targets[i+'eastRoom']=back
     }
     if(i){
       let arrival=targets[i+'top'];
@@ -543,7 +546,12 @@ export function makeSurface(c){
     if(c.landingOnly===floor+1)return null;
     if(c.restBay){
        const [u,v]=local(c.restBay,x,y);
-       if(Math.abs(u)<1.38&&v> -c.restBay.depth+.45&&v<2.27)return z
+       if(c.restBay.eastRoom){
+          const east=u*Math.sign(Math.cos(c.restBay.a));
+          if(east>1.49 && east<(k===65 ? 3.19 : 4.7) && v> -c.restBay.depth+.54 && v<2.27)return z
+       }
+       const width=c.restBay.eastRoom && v< -1.5 ? .57 : (c.restBay.clearance??1.38);
+       if(Math.abs(u)<width&&v> -c.restBay.depth+.45&&v<2.27)return z
     }
     if(k===29&&floor===4&&onTerrace(x,y))return 17.911;
     if(upper&&floor===2){

@@ -658,6 +658,7 @@ function destinationOptions(reset=true){
     if(c.k===32&&girlsWing(r.centre[1])!==(south?girlsSouth:girlsNorth))return;
     options.push(new Option(roomTitle(r)+' '+(i+1)+(r.gateRoom?' · 门楼':' · 示意'),'bay'+i))
  });
+ if(c.restBay?.eastRoom)options.push(new Option('东端小黑屋','eastRoom'));
  if(c.k===29&&level===4)options.push(new Option('观景露台','terrace'));
  if(walk.washes[c.wc]?.courtWash)for(const [key,label] of Object.entries(walk.bathStops))options.push(new Option(label,key));
  toPlace.replaceChildren(...options,new Option('楼梯口',''),new Option('洗手区','wash'))
@@ -775,6 +776,48 @@ quickStop('lookout','天文台 · 观景层',()=>{
  toLevel.value=String(level);destinationOptions(false);toPlace.value='window';
  visit.place='天文台 · 北窗看胜券广场';walkHud();redraw()
 });
+const artsStops=[
+ ['artsHall','艺体楼 · 一楼训练厅',[51.59,-94.47,.5],[34.78,-96.66,1.86]],
+ ['artsGym','艺体楼 · 健身房',[18.13,-80.43,.5],[20.88,-73.46,1.86]],
+ ['tableTennis','艺体楼 · 乒乓球区',[53.93,-89.69,.5],[61.78,-84.96,1.86]],
+ ['artsSouth','艺体楼 · 运动场侧门',[48.9425,-105.09,.1],[48.9425,-94.37,1.86]],
+ ['artsStairs','艺体楼 · 首层楼梯',[7.34,-87.59,.5],[6.86,-96.31,3.46]]
+];
+for(const [id,title,pos,look] of artsStops){
+ const dest=outside.places.findIndex(p=>p.name===title);
+ quickStop(id,title,()=>startAt(pos,look,title,'p'+dest))
+}
+quickStop('palmStair','胜券广场 · 东连廊楼梯',()=>{
+ startAt([-72.05,-199.3,.32],[-71.21,-203.71,2.68],'胜券广场 · 东连廊楼梯','b66');
+ toLevel.value='3';destinationOptions(false);toPlace.value=''
+});
+for(const [key,label,index,pos,look] of [
+ ['palmTop','胜券广场 · 四层梯口',3,[-76.47,-195.77,11.57],[-72.45,-201.55,12.88]],
+ ['plazaLink','胜券广场 · 环廊南接',1,[-75.94,-179.98,4.07],[-79.4,-174.65,5.54]]
+])quickStop(key,label,()=>{
+ selectWalk(walk.cores.findIndex(c=>c.k===66),index);
+ walkPosition(pos);fly.lookAt(point(look));visit.place=label;
+ dest.value=index===1?'b64':'b67';destinationOptions();toLevel.value=String(index);destinationOptions(false);toPlace.value='';walkHud();redraw()
+});
+for(const [num,k] of [[1,65],[2,41],[3,40]]){
+ registerStart('eastRoom'+num,()=>{
+    selectWalk(walk.cores.findIndex(c=>c.k===k),3);
+    const bay=visit.core.restBay;
+    walkPosition(walk.pt(bay,0,-1.62,11.59));fly.lookAt(point(walk.pt(bay,0,-bay.depth+.45,13.12)));
+    visit.place='教学楼'+num+'栋 · 四楼小黑屋';
+    toLevel.value='3';destinationOptions(false);toPlace.value='eastRoom';walkHud();redraw()
+ });
+ const id='westClass'+num;
+ const title='教学楼'+num+'栋 · 四楼东端';
+ quickStop(id,title,()=>{
+    selectWalk(walk.cores.findIndex(c=>c.k===k),3);
+    const room=visit.g.bays[3][3];
+    const ref={x:room.entry[0],y:room.entry[1],a:room.a,reverseU:room.reverseU};
+    walkPosition(walk.pt(ref,room.width-.62,1.4,11.57));
+    fly.lookAt(point(walk.pt(ref,room.width-8.01,.87,13.12)));
+    visit.place=title;dest.value='b'+k;destinationOptions();toLevel.value='3';destinationOptions(false);toPlace.value='bay3';walkHud();redraw()
+ })
+}
 quickStop('badminton','艺体楼 · 七楼羽毛球馆',()=>{
  startAt([15.65,-96.96,23.21],[36,-84.6,24.92],'艺体楼 · 七楼羽毛球馆',starts.get('arts').dest)
 });
@@ -838,7 +881,8 @@ function campusGuide(){
     else if(kind==='terrace')aim=walk.terraceLook;
     else if(walk.bathStops[kind])aim=walk.bathLook(c,kind,end[2]);
     else if(kind==='southWing'||kind==='northWing')aim=[end[0]+(kind==='southWing'?4:-4),end[1],end[2]+1.55];
-    else if(kind==='wash')aim=walk.pt(walk.washes[c.wc],0,-2.48,end[2]+1.2);
+    else if(kind==='eastRoom')aim=walk.pt(c.restBay,0,-.3,end[2]+1.52);
+      else if(kind==='wash')aim=walk.pt(walk.washes[c.wc],0,-2.48,end[2]+1.2);
     else if(kind.startsWith('bay')){
        const r=outside.routeGraph(c).bays[level][Number(kind.slice(3))];
        aim=r.dorm?walk.pt({a:r.a,x:r.entry[0],y:r.entry[1]},0,-r.depth,end[2]+1.48):r.aim
@@ -1399,7 +1443,7 @@ async function start(){
  scene.add(s);webgl.shadowMap.needsUpdate=true;inLayout=true;size();
  function openPreset(){
  const key=location.hash.slice(1)||document.body.dataset.start;
- if(['lookout','badminton','archTop'].includes(key)){teleport(key);return}
+ if(artsStops.some(([id])=>id===key)||['lookout','badminton','archTop','palmStair','palmTop','plazaLink','westClass1','westClass2','westClass3','eastRoom1','eastRoom2','eastRoom3'].includes(key)){teleport(key);return}
  if(document.body.dataset.sport){
     if(['football','practiceBlue','practiceOrange'].includes(key)){teleport(key);return}
  }
@@ -1452,6 +1496,17 @@ async function start(){
    visit.place='沿连廊可到尚德楼③';walkHud();redraw()
  }
  const revision=location.hash.slice(1)||document.body.dataset.start;
+ if(revision==='lideCorner'){
+    registerStart(revision,()=>{
+       selectWalk(walk.cores.findIndex(c=>c.k===40),3);
+       walkPosition([-106.34,-73.32,11.59]);
+       fly.lookAt(point([-109.9,-69.39,12.6]));
+       visit.place='教学楼3栋 · 四楼连廊转角';
+       dest.value='b40';destinationOptions();toLevel.value='3';destinationOptions(false);
+       walkHud();redraw()
+    });
+    teleport(revision);return
+ }
  if(revision==='theaterRear'){
     registerStart(revision,()=>{
        startAt([18.1,25.54,.16],[25.7,10.4,6.55],'梦想剧场 · 一饭侧后门','b2191');
@@ -1748,7 +1803,7 @@ async function start(){
     const high=revision==='towers';
     selectWalk(walk.cores.findIndex(c=>c.k===(high?67:66)),high?3:1);
     walkPosition(high?[-76.05,-220.85,11.57]:[-75.94,-179.98,4.07]);
-    fly.lookAt(point(high?[-94,-220.85,13.05]:[-87,-180.25,5.6]));
+    fly.lookAt(point(high?[-94,-220.85,13.05]:[-79.4,-174.65,5.54]));
     dest.value=high?'b69':'b64';destinationOptions();toLevel.value=high?'3':'1';destinationOptions(false);toPlace.value='';
     visit.bridgeDemo=high?'towers':'arclink';
     visit.place=high?'四层 · 穿过双塔到格致楼①':'二层 · 走向胜券广场';walkHud();redraw()

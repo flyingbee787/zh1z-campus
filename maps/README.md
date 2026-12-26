@@ -1,14 +1,14 @@
 # 全校 Blender 分区下载
 
-**54 个工程 · 3,451 个可编辑校园网格对象 · Web V1.32**
+**54 个工程 · 3,596 个可编辑校园网格对象 · Web V1.38**
 
-[全部下载](https://github.com/revalue-o/zh1z-campus/archive/refs/tags/kits-18a8b2c4-v1.zip) · [逐包浏览](https://github.com/revalue-o/zh1z-campus/tree/kits-18a8b2c4-v1) · [交稿单](GUIDE.md) · [校验值](SHA256SUMS) · [维护与自检](MAINTAINERS.md)
+[全部下载](https://github.com/revalue-o/zh1z-campus/archive/refs/tags/kits-557edc4b-v1.zip) · [逐包浏览](https://github.com/revalue-o/zh1z-campus/tree/kits-557edc4b-v1) · [交稿单](GUIDE.md) · [校验值](SHA256SUMS) · [维护与自检](MAINTAINERS.md)
 
 ## 怎么改教室
 
 1. 在 QQ 群 **1134964794** 或 [Issues](https://github.com/revalue-o/zh1z-campus/issues) 报楼名、楼层、对象和预计交稿时间。同栋不同物件可以并行。共用同一墙体或楼板时先协调。
 2. 点下表楼名下载 ZIP，解压后用 **Blender 4.5 LTS** 打开 .blend 并另存。无需 Git。保留原 ZIP 和 JSON，别用游戏缓存当工作稿。
-3. 教学楼每栋一个工程，包含全部楼层。例如 [尚德楼③](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/sd3.zip) 的二楼可搜索「2F」「课桌椅」「讲台」。选中对象后按小键盘句号聚焦，按小键盘 / 隔离。搜不到时用大纲视图按位置找，部分楼体跨层共用一张网格。
+3. 教学楼每栋一个工程，包含全部楼层。例如 [尚德楼③](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/sd3.zip) 的二楼可搜索「2F」「课桌椅」「讲台」。选中对象后按小键盘句号聚焦，按小键盘 / 隔离。搜不到时用大纲视图按位置找，部分楼体跨层共用一张网格。
 4. 按[交稿单](GUIDE.md)把工作稿压成 ZIP，附前后截图发回群内维护者或原 Issue。地图更新后仍可按开工时的原包交稿。
 
 | Blender 集合 | 操作 |
@@ -20,105 +20,105 @@
 
 ## 下载目录
 
-按楼名或旧称查找。点击名称下载单个 ZIP。表中数字按 Blender 物件计数，一件可能包含多套桌椅。教学楼室内、校医室和游泳馆随所在楼栋提供。至美楼五、六栋共用楼体，合在一个包内。厚德楼②露台和艺体楼七楼已并入整栋。
+按楼名或旧称查找。点击名称下载单个 ZIP。表中数字按 Blender 物件计数，一件可能包含多套桌椅。教学楼室内、校医室和游泳馆随所在楼栋提供。至美楼五、六栋共用楼体，合在一个包内。厚德楼②露台和艺体楼七楼已并入整栋。立德楼三栋共用的屋面步廊内墙和外栏板在「教学区连廊与北端饮水平台」包内。
 
 ### 教学楼、实验楼与行政楼
 
 | 分区下载 | 分区键 | 可编辑 | 参考 | 大小 |
 | --- | --- | ---: | ---: | ---: |
-| [立德楼①（教学楼1栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/ld1.zip) | ld1 | 66 | 1 | 0.82 MiB |
-| [立德楼②（教学楼2栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/ld2.zip) | ld2 | 103 | 1 | 0.94 MiB |
-| [立德楼③（教学楼3栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/ld3.zip) | ld3 | 99 | 1 | 0.80 MiB |
-| [尚德楼①（实验楼2栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/sd1.zip) | sd1 | 66 | 1 | 0.74 MiB |
-| [尚德楼②（实验楼3栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/sd2.zip) | sd2 | 67 | 1 | 0.78 MiB |
-| [尚德楼③（教学楼4栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/sd3.zip) | sd3 | 106 | 1 | 0.90 MiB |
-| [格致楼①（行政楼西）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/gz1.zip) | gz1 | 164 | 1 | 1.03 MiB |
-| [格致楼②（行政楼东）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/gz2.zip) | gz2 | 65 | 1 | 0.71 MiB |
-| [格致楼③（实验楼1栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/gz3.zip) | gz3 | 65 | 1 | 0.71 MiB |
-| [厚德楼①（高三楼）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/hd1.zip) | hd1 | 228 | 1 | 1.68 MiB |
-| [厚德楼②（高三楼对面）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/hd2.zip) | hd2 | 208 | 1 | 2.50 MiB |
-| [笃行楼（新楼、校医室、游泳馆）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/duxing.zip) | duxing | 224 | 1 | 1.91 MiB |
+| [立德楼①（教学楼1栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/ld1.zip) | ld1 | 92 | 1 | 1.08 MiB |
+| [立德楼②（教学楼2栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/ld2.zip) | ld2 | 140 | 1 | 1.24 MiB |
+| [立德楼③（教学楼3栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/ld3.zip) | ld3 | 136 | 1 | 1.08 MiB |
+| [尚德楼①（实验楼2栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/sd1.zip) | sd1 | 66 | 1 | 0.74 MiB |
+| [尚德楼②（实验楼3栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/sd2.zip) | sd2 | 67 | 1 | 0.78 MiB |
+| [尚德楼③（教学楼4栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/sd3.zip) | sd3 | 106 | 1 | 0.89 MiB |
+| [格致楼①（行政楼西）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/gz1.zip) | gz1 | 164 | 1 | 1.03 MiB |
+| [格致楼②（行政楼东）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/gz2.zip) | gz2 | 65 | 1 | 0.71 MiB |
+| [格致楼③（实验楼1栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/gz3.zip) | gz3 | 65 | 1 | 0.71 MiB |
+| [厚德楼①（高三楼）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/hd1.zip) | hd1 | 228 | 1 | 1.67 MiB |
+| [厚德楼②（高三楼对面）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/hd2.zip) | hd2 | 208 | 1 | 2.51 MiB |
+| [笃行楼（新楼、校医室、游泳馆）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/duxing.zip) | duxing | 224 | 1 | 1.91 MiB |
 
 ### 阶梯教室与公共建筑
 
 | 分区下载 | 分区键 | 可编辑 | 参考 | 大小 |
 | --- | --- | ---: | ---: | ---: |
-| [北阶梯教室](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/northhall.zip) | northhall | 8 | 2 | 0.53 MiB |
-| [南阶梯教室](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/southhall.zip) | southhall | 8 | 2 | 0.53 MiB |
-| [报告厅](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/report.zip) | report | 1 | 2 | 0.26 MiB |
-| [艺体楼（含七楼羽毛球馆）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/badminton.zip) | badminton | 30 | 1 | 1.41 MiB |
-| [图书馆与连廊](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/library.zip) | library | 3 | 1 | 2.57 MiB |
-| [梦想剧场](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/theater.zip) | theater | 62 | 1 | 1.62 MiB |
-| [博物馆](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/museum.zip) | museum | 16 | 1 | 0.44 MiB |
-| [天文台与钟楼](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/tower.zip) | tower | 4 | 1 | 0.46 MiB |
+| [北阶梯教室](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/northhall.zip) | northhall | 8 | 2 | 0.50 MiB |
+| [南阶梯教室](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/southhall.zip) | southhall | 8 | 2 | 0.50 MiB |
+| [报告厅](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/report.zip) | report | 1 | 2 | 0.26 MiB |
+| [艺体楼（含七楼羽毛球馆）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/badminton.zip) | badminton | 68 | 1 | 2.08 MiB |
+| [图书馆与连廊](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/library.zip) | library | 3 | 1 | 2.57 MiB |
+| [梦想剧场](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/theater.zip) | theater | 62 | 1 | 1.62 MiB |
+| [博物馆](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/museum.zip) | museum | 16 | 1 | 0.44 MiB |
+| [天文台与钟楼](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/tower.zip) | tower | 4 | 1 | 0.46 MiB |
 
 ### 宿舍与教师公寓
 
 | 分区下载 | 分区键 | 可编辑 | 参考 | 大小 |
 | --- | --- | ---: | ---: | ---: |
-| [至诚楼（男生一栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/dorm1.zip) | dorm1 | 115 | 0 | 1.88 MiB |
-| [至明楼（男生二栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/dorm2.zip) | dorm2 | 115 | 0 | 1.85 MiB |
-| [至贤楼（男生三栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/dorm3.zip) | dorm3 | 115 | 0 | 1.88 MiB |
-| [至善楼（女生四栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/dorm4.zip) | dorm4 | 72 | 0 | 1.32 MiB |
-| [至美楼（女生五、六栋共用楼体）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/dorm56.zip) | dorm56 | 67 | 0 | 1.33 MiB |
-| [雁德楼（教师公寓1）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/staff1.zip) | staff1 | 16 | 0 | 0.50 MiB |
-| [教师公寓2](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/staff2.zip) | staff2 | 2 | 0 | 0.30 MiB |
+| [至诚楼（男生一栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/dorm1.zip) | dorm1 | 115 | 0 | 1.88 MiB |
+| [至明楼（男生二栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/dorm2.zip) | dorm2 | 115 | 0 | 1.86 MiB |
+| [至贤楼（男生三栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/dorm3.zip) | dorm3 | 115 | 0 | 1.88 MiB |
+| [至善楼（女生四栋）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/dorm4.zip) | dorm4 | 72 | 0 | 1.33 MiB |
+| [至美楼（女生五、六栋共用楼体）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/dorm56.zip) | dorm56 | 67 | 0 | 1.34 MiB |
+| [雁德楼（教师公寓1）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/staff1.zip) | staff1 | 16 | 0 | 0.50 MiB |
+| [教师公寓2](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/staff2.zip) | staff2 | 2 | 0 | 0.30 MiB |
 
 ### 饭堂、外院与饮水区
 
 | 分区下载 | 分区键 | 可编辑 | 参考 | 大小 |
 | --- | --- | ---: | ---: | ---: |
-| [一饭堂（含长桌）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/dining1.zip) | dining1 | 181 | 1 | 0.80 MiB |
-| [二饭堂（含长桌）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/dining2.zip) | dining2 | 118 | 1 | 1.38 MiB |
-| [饭堂外院与游泳馆侧院](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/yard.zip) | yard | 4 | 0 | 0.28 MiB |
-| [疯狂水世界与瓶装水排](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/water.zip) | water | 321 | 1 | 3.37 MiB |
+| [一饭堂（含长桌）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/dining1.zip) | dining1 | 181 | 1 | 0.80 MiB |
+| [二饭堂（含长桌）](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/dining2.zip) | dining2 | 120 | 1 | 1.38 MiB |
+| [饭堂外院与游泳馆侧院](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/yard.zip) | yard | 4 | 0 | 0.28 MiB |
+| [疯狂水世界与瓶装水排](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/water.zip) | water | 321 | 1 | 3.37 MiB |
 
 ### 体育设施
 
 | 分区下载 | 分区键 | 可编辑 | 参考 | 大小 |
 | --- | --- | ---: | ---: | ---: |
-| [体育馆](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/gym.zip) | gym | 3 | 1 | 1.02 MiB |
-| [运动场、足球场与歼五展区](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/pitch.zip) | pitch | 17 | 1 | 1.04 MiB |
-| [高三网球场](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/tennis.zip) | tennis | 33 | 0 | 3.72 MiB |
-| [东南角篮球棚](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/basket.zip) | basket | 3 | 0 | 0.42 MiB |
-| [宿舍区与厚德楼旁篮球场](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/courts.zip) | courts | 2 | 0 | 0.16 MiB |
-| [室外排球场](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/volley.zip) | volley | 4 | 0 | 0.10 MiB |
+| [体育馆](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/gym.zip) | gym | 3 | 1 | 1.02 MiB |
+| [运动场、足球场与歼五展区](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/pitch.zip) | pitch | 17 | 2 | 1.05 MiB |
+| [高三网球场](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/tennis.zip) | tennis | 33 | 0 | 3.72 MiB |
+| [东南角篮球棚](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/basket.zip) | basket | 3 | 0 | 0.42 MiB |
+| [宿舍区与厚德楼旁篮球场](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/courts.zip) | courts | 2 | 0 | 0.16 MiB |
+| [室外排球场](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/volley.zip) | volley | 4 | 0 | 0.10 MiB |
 
 ### 园林与广场
 
 | 分区下载 | 分区键 | 可编辑 | 参考 | 大小 |
 | --- | --- | ---: | ---: | ---: |
-| [孔雀园](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/peacock.zip) | peacock | 14 | 16 | 1.35 MiB |
-| [耕读园与南侧步道](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/garden.zip) | garden | 37 | 2 | 3.24 MiB |
-| [创美泉](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/fountain.zip) | fountain | 2 | 1 | 0.24 MiB |
-| [胜券广场与四水归堂](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/square.zip) | square | 4 | 2 | 0.78 MiB |
+| [孔雀园](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/peacock.zip) | peacock | 14 | 16 | 1.35 MiB |
+| [耕读园与南侧步道](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/garden.zip) | garden | 37 | 2 | 3.24 MiB |
+| [创美泉](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/fountain.zip) | fountain | 2 | 1 | 0.24 MiB |
+| [胜券广场与四水归堂](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/square.zip) | square | 8 | 2 | 0.88 MiB |
 
 ### 连廊、校门与道路
 
 | 分区下载 | 分区键 | 可编辑 | 参考 | 大小 |
 | --- | --- | ---: | ---: | ---: |
-| [教学区连廊与北端饮水平台](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/bridges.zip) | bridges | 6 | 1 | 0.42 MiB |
-| [厚德楼三拱连廊、内院与高三藤廊](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/arches.zip) | arches | 9 | 2 | 0.93 MiB |
-| [格致楼双塔、校门细部与中轴](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/axis.zip) | axis | 6 | 1 | 0.65 MiB |
-| [南门与苏铁](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/south.zip) | south | 14 | 1 | 0.82 MiB |
-| [东门与过街天桥](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/east.zip) | east | 3 | 2 | 0.80 MiB |
-| [西门、停车位与车辆](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/west.zip) | west | 50 | 0 | 3.17 MiB |
-| [校园基座、道路与步道](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/roads.zip) | roads | 3 | 1 | 0.30 MiB |
+| [教学区连廊与北端饮水平台](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/bridges.zip) | bridges | 7 | 1 | 0.40 MiB |
+| [厚德楼三拱连廊、内院与高三藤廊](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/arches.zip) | arches | 9 | 2 | 0.93 MiB |
+| [格致楼双塔、校门细部与中轴](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/axis.zip) | axis | 6 | 1 | 0.65 MiB |
+| [南门与苏铁](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/south.zip) | south | 14 | 1 | 0.82 MiB |
+| [东门与过街天桥](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/east.zip) | east | 3 | 2 | 0.80 MiB |
+| [西门、停车位与车辆](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/west.zip) | west | 50 | 0 | 3.17 MiB |
+| [校园基座、道路与步道](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/roads.zip) | roads | 3 | 1 | 0.30 MiB |
 
 ### 绿化与乔木
 
 | 分区下载 | 分区键 | 可编辑 | 参考 | 大小 |
 | --- | --- | ---: | ---: | ---: |
-| [花园林带、庭院榕荫与棕榈大道](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/green.zip) | green | 29 | 0 | 2.22 MiB |
-| [北区林荫道与厚德楼树阵](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/grove.zip) | grove | 15 | 0 | 1.68 MiB |
-| [南区乔木](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/treesS.zip) | treesS | 177 | 0 | 19.90 MiB |
-| [教学区乔木](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/treesM.zip) | treesM | 172 | 0 | 19.62 MiB |
-| [生活区乔木](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/treesD.zip) | treesD | 85 | 0 | 8.51 MiB |
-| [北区乔木](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-18a8b2c4-v1/treesN.zip) | treesN | 44 | 0 | 4.83 MiB |
+| [花园林带、庭院榕荫与棕榈大道](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/green.zip) | green | 29 | 0 | 2.22 MiB |
+| [北区林荫道与厚德楼树阵](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/grove.zip) | grove | 15 | 0 | 1.68 MiB |
+| [南区乔木](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/treesS.zip) | treesS | 177 | 0 | 19.90 MiB |
+| [教学区乔木](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/treesM.zip) | treesM | 172 | 0 | 19.61 MiB |
+| [生活区乔木](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/treesD.zip) | treesD | 85 | 0 | 8.51 MiB |
+| [北区乔木](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-557edc4b-v1/treesN.zip) | treesN | 44 | 0 | 4.83 MiB |
 
 ## 版本和范围
 
-本批标签为 `kits-18a8b2c4-v1`，来自 Web V1.32，配套地图原图摘要前缀为 `0ef00cb64b47e1f6`。游戏快照与建模包分开更新。已开工的旧包继续保留，详见[历史版本与冲突处理](MAINTAINERS.md)。
+本批标签为 `kits-557edc4b-v1`，来自 Web V1.38，配套地图原图摘要前缀为 `0fb9554abcec1d33`。游戏快照与建模包分开更新。已开工的旧包继续保留，详见[历史版本与冲突处理](MAINTAINERS.md)。
 
 每个可见校园网格只在一个包里可编辑。摄影棚背景地面、隐藏物、相机、光源和控制对象不参与分区。工程只提供静态网格及简单颜色，贴图、节点和母版倒角效果在合并时由维护者复核。部分道路、林带、栏杆跨区域共用网格，请先说明修改位置。乔木按世界坐标 Y 从南向北划为四组，边界为 −145、0、150 米。
 
