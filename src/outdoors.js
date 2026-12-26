@@ -31,8 +31,9 @@ export function indoorAt(p,current=null){
  let best=null,cost=Infinity;
  for(const b of buildings.values()){
    const c=b.cores[0];
-   if(Math.abs(c.z-p[2])>.41&&c.k!==current?.k)continue;
-   const h=b.surface(p[0],p[1],c.k===current?.k?p[2]:c.z);
+   const returnDoor=c.theater?.rear&&p[1]>=0&&p[1]<=5.35;
+   if(Math.abs(c.z-p[2])>.41&&c.k!==current?.k&&!returnDoor)continue;
+   const h=b.surface(p[0],p[1],c.k===current?.k||returnDoor?p[2]:c.z);
    if(h===null||Math.abs(h-p[2])>.43)continue;
    for(const t of b.cores){
      if(t.start&&p[2]<t.z+t.step*t.start-.1)continue;
@@ -193,8 +194,12 @@ export function travel(from,c,goal,stop='0'){
  // The first dining hall has separate ground approaches for the hall
  // and the open stair, both on the west pavement.
  const useDoor=c?.entry&&(c.k!==35||(Math.abs(from[2]-c.z)<.1&&from[1]>49));
- const leave=useDoor?plan(routeGraph(c),from,'0gate'):c?plan(routeGraph(c),from,'0'):[from];
- const origin=dest?.entry&&(dest.k!==35||(parseInt(stop,10)===0&&String(stop)!=='0'))?'0gate':'0';
+ const nearRear=(building,p)=>building?.theater?.rear&&
+   dist(p,building.theater.rear.entry)<dist(p,routeGraph(building).targets['0gate']);
+ const outsideGoal=dest?routeGraph(dest).targets['0gate']||routeGraph(dest).targets[0]:goal.p;
+ const exitDoor=nearRear(c,outsideGoal)?'0rearEntry':'0gate';
+ const leave=useDoor?plan(routeGraph(c),from,exitDoor):c?plan(routeGraph(c),from,'0'):[from];
+ const origin=nearRear(dest,from)?'0rearEntry':dest?.entry&&(dest.k!==35||(parseInt(stop,10)===0&&String(stop)!=='0'))?'0gate':'0';
  const arrive=dest?plan(routeGraph(dest),routeGraph(dest).targets[origin],stop):[goal.p];
  if(!arrive.length||!leave.length)return null;
  // Keep the west approach on the sloping path instead of taking the

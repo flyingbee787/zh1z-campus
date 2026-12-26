@@ -508,7 +508,7 @@ webgl.domElement.addEventListener('pointerup',e=>{
     const siteIndex=walk.cores.findIndex(c=>c.facility&&sourceName.startsWith(c.name));
     const access=walk.cores[siteIndex];
     const landmark=/疯狂水世界/.test(title.textContent)?'market':/架空停车/.test(title.textContent)?'parking':/^东门/.test(title.textContent)?'east':null;
-    const src=landmark?(landmark==='market'?'按照片推绘门面，招牌和瓶装水陈列为创作布置':'按实拍和标注推绘，尺寸为估算'):access?(access.k===940?'窗带参考航拍，七个停靠层与内部折返梯为推绘':isVenue(access)?'外观参考全景照片，内部布局和尺寸为示意':access.theater?'从孔雀园一侧进入前厅，侧门通往舞台，转角楼梯通往二层楼座及屋顶':access.facility==='hall'?'外观参考航拍，桌椅、档口与梯段按示意布置':'楼梯通往屋顶，笃行楼三层可到露台'):m.sleep_bays?'可进入寝室 · 分间、床位及楼梯位置为示意':m.classroom_bays?'外廊与教室按照片推绘，办公室与座位布局为示意':/女生[四五六]栋宿舍/.test(title.textContent)?'层数按校方航拍中的相对高度估计':/门楼|内院外廊|男生[一二三]栋宿舍/.test(title.textContent)?'低门楼按 720 云与同型楼推绘':/棚下|排球场|篮球棚|张拉膜/.test(title.textContent)?'场地用途已核，划线数量与尺寸为估计':/石台|跨水/.test(title.textContent)?'参照池岸实拍及学校导览图，桥形为推绘':m.osm?'参考 OSM 图形　·　记录更新于 '+String(m.source_date).slice(0,4)+' 年':'依据校方资料推绘';
+    const src=landmark?(landmark==='market'?'按照片推绘门面，招牌和瓶装水陈列为创作布置':'按实拍和标注推绘，尺寸为估算'):access?(access.k===940?'窗带参考航拍，七个停靠层与内部折返梯为推绘':isVenue(access)?'外观参考全景照片，内部布局和尺寸为示意':access.theater?'孔雀园正门与一饭侧拱门由内通道相连。后厅楼梯通往二楼后排，前厅楼梯可上屋顶':access.facility==='hall'?'外观参考航拍，桌椅、档口与梯段按示意布置':'楼梯通往屋顶，笃行楼三层可到露台'):m.sleep_bays?'可进入寝室 · 分间、床位及楼梯位置为示意':m.classroom_bays?'外廊与教室按照片推绘，办公室与座位布局为示意':/女生[四五六]栋宿舍/.test(title.textContent)?'层数按校方航拍中的相对高度估计':/门楼|内院外廊|男生[一二三]栋宿舍/.test(title.textContent)?'低门楼按 720 云与同型楼推绘':/棚下|排球场|篮球棚|张拉膜/.test(title.textContent)?'场地用途已核，划线数量与尺寸为估计':/石台|跨水/.test(title.textContent)?'参照池岸实拍及学校导览图，桥形为推绘':m.osm?'参考 OSM 图形　·　记录更新于 '+String(m.source_date).slice(0,4)+' 年':'依据校方资料推绘';
     box.append(document.createTextNode(src+(m.levels?'　·　'+(m.levels_estimated?'估计 ':'地图标注 ')+m.levels+' 层':'')));
     const place=labels.find(l=>l.scene&&l.name===(m.name||a.name)) || labels.find(l=>l.scene&&(m.name||a.name).startsWith(l.name+' ·'));
     if(place){
@@ -595,7 +595,8 @@ function stopGroup(title,entries){
  }
  dest.append(group)
 }
-stopGroup('校园地标',outside.places.map((p,i)=>['p'+i,p.name,p]));
+const outdoorStops=outside.places.map((p,i)=>['p'+i,p.name,p]);
+stopGroup('校园地标',outdoorStops.filter(([,name])=>name!=='教师公寓2'));
 const mainWings=walk.cores.filter((t,i,a)=>a.findIndex(q=>q.k===t.k)===i);
 stopGroup('图书馆、体育馆与天文台',mainWings.filter(isVenue).map(c=>['b'+c.k,c.name,c]));
 stopGroup('登顶楼梯',mainWings.filter(c=>c.facility==='roof').map(c=>['b'+c.k,c.name,c]));
@@ -606,13 +607,14 @@ function destination(k){
 }
 const sharedDorm=mainWings.find(c=>c.k===32);
 stopGroup('宿舍楼',[...[209,206,208,207].map(destination),['b32s',girlsSouth,sharedDorm],['b32',girlsNorth,sharedDorm]]);
-stopGroup('教师公寓',[31].map(destination));
+stopGroup('教师公寓',[destination(31),...outdoorStops.filter(([,name])=>name==='教师公寓2')]);
 for(const [title,keys] of academic)stopGroup(title,keys.map(destination));
 function markerFor(key,target){
  if(target?.k===32)return outside.routeGraph(target).targets[key==='b32s'?'0southWing':'0northWing'];
  return target?.k?walk.pt(target,0,1.34):target?.p
 }
-const theaterNames={foyer:'红毯前厅',sideDoor:'舞台侧门',stalls:'池座',dreamStage:'舞台',orchestra:'台前',balcony:'二层楼座',upperSeats:'楼座后排'};
+const theaterNames={foyer:'红毯前厅',sideDoor:'舞台侧门',stalls:'池座',dreamStage:'舞台',orchestra:'台前',balcony:'二层楼座',upperSeats:'楼座后排',
+  rearEntry:'一饭侧拱门',rearFoyer:'池座后厅',rearStair:'后厅楼梯',innerHall:'前后厅内通道',rearUpper:'二楼后厅'};
 const floorText=(c,j)=>c?.k===940&&j===6?'7 层 · 观景层':c?.facility==='gym'?(j?'看台':'场地'):c?.facility==='roof'&&j===c.n-1?'屋顶':(j+1)+' 层';
 function destinationOptions(reset=true){
  const c=stops.get(dest.value);
@@ -646,6 +648,7 @@ function destinationOptions(reset=true){
    if(!level&&c.lobby)opts.push(new Option('首层展厅','exhibit'));
    if(!level&&c.entry)opts.push(new Option('一楼正门','gate'));
    if(c.destinations?.[level]?.veranda)opts.push(new Option('二楼外廊','veranda'));
+   if(c.destinations?.[level]?.balcony)opts.push(new Option('露天阳台','balcony'));
    toPlace.replaceChildren(...opts,new Option(level&&level<c.n-1&&c.facility==='roof'&&c.k!==219&&(!c.theater||level===2)?'休息平台':'楼梯口',''));return
  }
  const bays=outside.routeGraph(c).bays[level];
@@ -829,7 +832,7 @@ function campusGuide(){
     else if(kind==='gate')aim=[...(c.entryLook||[-46.4,56.53]),end[2]+1.61];
     else if(c.theater&&theaterNames[kind])aim=c.destinations[level][kind][1];
     else if(c.k===219&&c.destinations[level]?.[kind])aim=[...c.destinations[level][kind][1],end[2]+1.57];
-    else if(kind==='veranda')aim=[...c.destinations[level].veranda[1],end[2]+1.43];
+      else if(kind==='veranda'||kind==='balcony')aim=[...c.destinations[level][kind][1],end[2]+1.43];
     else if(c.spots?.[kind])aim=[...c.spots[kind][1],end[2]+(kind==='dine'?1.17:1.73)];
     else if(c.broad)aim=[...(c.flights[level]?.[1]||c.roots[1]).slice(0,2),end[2]+(level===2?1.6:3.32)];
     else if(kind==='terrace')aim=walk.terraceLook;
@@ -873,7 +876,7 @@ function walkHud(){
  document.body.classList.toggle('outdoors',!c);
  drawMap();
  const onStage=(c?.theater&&feet()[1]<c.theater.stageEdge+.05&&i===0)||c?.k===17&&walk.local(c,...feet())[0]>2.82&&t>0.025;
- const busy=!!w.guide,onStair=Math.abs(t-i)>.04&&!onStage&&(!c?.theater||feet()[0]<11.65);
+ const busy=!!w.guide,onStair=Math.abs(t-i)>.04&&!onStage&&(!c?.theater||feet()[0]<10.6);
  const progress=onStair?floorText(c,Math.floor(t))+' → '+floorText(c,Math.floor(t)+1):floorText(c,i);
  const label=!c?'校园':onStage?'舞台':onStair&&w.guide?.down?floorText(c,Math.floor(t)+1)+' → '+floorText(c,Math.floor(t)):progress;
  if(el('floorName').textContent!==label)el('floorName').textContent=label;
@@ -1026,6 +1029,10 @@ function autoWalk(action){
  let type=action==='demo'&&roof?'deck':hall&&['demo','room','wash'].includes(action)?(action==='wash'?'serve':'dine'):
       action==='demo'?'room':['up','down','stair'].includes(action)?'':action;
  if(c.theater&&action==='room')type=i?'balcony':'dreamStage';
+ if(c.theater?.rear&&feet()[1]>=0){
+    if(action==='up'&&i===0){floor=1;type='rearUpper'}
+    if(action==='down'&&i===1){floor=0;type='rearFoyer'}
+ }
  if(c.theater&&feet()[0]>11.65&&action==='down')floor=Math.max(0,i-1);
  if(c.lobby&&action==='room'&&i===0)type='exhibit';
  if(c.k===940){
@@ -1048,7 +1055,7 @@ function autoWalk(action){
  if(points.length<2)return;
  const d=[0];
  for(let j=1;j<points.length;j++)d.push(d[j-1]+walk.dist(points[j-1],points[j]));
- const name=theaterNames[type]||venueText[type]||walk.bathStops[type]||({terrace:'观景露台',deck:'屋面平台',exhibit:'首层展厅',dine:'就餐区',serve:'打饭窗口'})[type]|| (type.startsWith('bay')?roomTitle(chosen)+' '+(Number(type.slice(3))+1):type==='room'?roomTitle(chosen):type==='wash'?'洗手区':'楼梯口');
+ const name=(c.theater&&theaterNames[type])||venueText[type]||walk.bathStops[type]||({terrace:'观景露台',deck:'屋面平台',exhibit:'首层展厅',dine:'就餐区',serve:'打饭窗口',balcony:'露天阳台',veranda:'二楼外廊'})[type]|| (type.startsWith('bay')?roomTitle(chosen)+' '+(Number(type.slice(3))+1):type==='room'?roomTitle(chosen):type==='wash'?'洗手区':'楼梯口');
  let aim;
  if(isVenue(c))aim=lookAtStop(c,floor,type);
  else if(c.theater&&theaterNames[type])aim=c.destinations[floor][type][1];
@@ -1445,9 +1452,17 @@ async function start(){
    visit.place='沿连廊可到尚德楼③';walkHud();redraw()
  }
  const revision=location.hash.slice(1)||document.body.dataset.start;
- if(['theater','dreamStage','balcony','orchestra','sideDoor','stalls'].includes(revision)){
+ if(revision==='theaterRear'){
     registerStart(revision,()=>{
-       const i=revision==='balcony'?1:0;
+       startAt([18.1,25.54,.16],[25.7,10.4,6.55],'梦想剧场 · 一饭侧后门','b2191');
+       if(!player.first)player.toggleView();
+       toPlace.value='rearEntry';
+    });
+    teleport(revision);return
+ }
+ if(revision==='theater'||Object.hasOwn(theaterNames,revision)){
+    registerStart(revision,()=>{
+       const i=['balcony','upperSeats','rearUpper'].includes(revision)?1:0;
        selectWalk(walk.cores.findIndex(c=>c.theater),i);
        if(!player.first)player.toggleView();
        const gate=revision==='theater',key=gate?'gate':revision,c=visit.core;
@@ -1518,30 +1533,59 @@ async function start(){
     fly.fov=innerWidth<innerHeight?82:64;fly.updateProjectionMatrix();
     groundHeight=grade();updateFlight();return
  }
- if(revision==='shangdeSix'||revision==='diningStairs'){
+ if(revision==='shangdeRoof'){
+    endWalk();setFlying(true);activePreset(-1);
+    fly.position.copy(point([-91,-99,31]));
+    fly.lookAt(point([-56,-68,16.7]));
+    fly.fov=innerWidth<innerHeight?74:46;fly.updateProjectionMatrix();
+    groundHeight=grade();updateFlight();return
+ }
+ // Redirect the previous six-storey model's bookmark to the actual top floor.
+ if(revision==='shangdeFive'||revision==='shangdeSix'||revision==='diningStairs'){
     registerStart(revision,()=>{
-       const sixth=revision==='shangdeSix';
-       selectWalk(walk.cores.findIndex(c=>c.k===(sixth?63:3467367)),sixth?5:0);
+       const shangde=revision!=='diningStairs';
+       const index=walk.cores.findIndex(c=>c.k===(shangde?63:3467367));
+       const floor=shangde?walk.cores[index].n-1:0;
+       selectWalk(index,floor);
        if(!player.first)player.toggleView();
-       const c=visit.core,z=c.z+(sixth?5:0)*c.step;
-       walkPosition(sixth?walk.pt(c.restBay,3.36,1.36,z):walk.pt(c,-1,1.36,z));
-       fly.lookAt(point(sixth?walk.pt(c.restBay,-2,1.22,z+1.61):walk.pt(c,-1,-4.56,z+2.66)));
-       visit.place=sixth?'尚德楼③ · 六楼西廊':'二饭堂 · 绿棚侧梯';
+       const c=visit.core,z=c.z+floor*c.step;
+       walkPosition(shangde?walk.pt(c.restBay,3.36,1.36,z):walk.pt(c,-1,1.36,z));
+       fly.lookAt(point(shangde?walk.pt(c.restBay,-2,1.22,z+1.61):walk.pt(c,-1,-4.56,z+2.66)));
+       visit.place=shangde?'尚德楼③ · 五楼西廊':'二饭堂 · 绿棚侧梯';
        walkHud();redraw()
     });
     teleport(revision);return
  }
- if(revision==='diningGate'||revision==='diningGallery'){
+ if(revision==='diningAerial'){
+    endWalk();setFlying(true);activePreset(-1);
+    fly.position.copy(point([-77.4862,85.7405,53]));
+    fly.lookAt(point([-48.9953,150.471,6]));
+    fly.fov=innerWidth<innerHeight?70:40;fly.updateProjectionMatrix();
+    groundHeight=grade();updateFlight();return
+ }
+ if(revision==='teacherTwo'||revision==='diningForecourt'){
     registerStart(revision,()=>{
-       const gallery=revision==='diningGallery';
+       if(revision==='teacherTwo'){
+          const apt=outside.places.findIndex(p=>p.name==='教师公寓2');
+          startAt([-72.8978,161.9586,.13],[-66.7936,164.1922,3.2],'教师公寓2 · 楼前','p'+apt);
+       }else{
+          startAt([-73.8475,145.6384,.13],[-61.5473,146.9447,3.4],'二饭堂 · 门前车道','b3467367');
+       }
+    });
+    teleport(revision);return
+ }
+ if(revision==='diningGate'||revision==='diningGallery'||revision==='diningBalcony'){
+    registerStart(revision,()=>{
+       const gallery=revision!=='diningGate',balcony=revision==='diningBalcony';
+       const stop=balcony?'balcony':gallery?'veranda':'gate';
        selectWalk(walk.cores.findIndex(c=>c.k===3467367),gallery?1:0);
        if(!player.first)player.toggleView();
        const c=visit.core;
-       const [pos,aim]=gallery?c.destinations[1].veranda.map((p,i)=>[...p,c.z+c.step+i*1.43]):c.frontView;
+       const [pos,aim]=gallery?c.destinations[1][stop].map((p,i)=>[...p,c.z+c.step+i*1.43]):c.frontView;
        if(!gallery)contextFor(null);
        walkPosition(pos);fly.lookAt(point(aim));
-       toLevel.value=gallery?'1':'0';destinationOptions(false);toPlace.value=gallery?'veranda':'gate';
-       visit.place=gallery?'二饭堂 · 二楼外廊':'二饭堂 · 正门';walkHud();redraw()
+       toLevel.value=gallery?'1':'0';destinationOptions(false);toPlace.value=stop;
+       visit.place=balcony?'二饭堂 · 二楼露天阳台':gallery?'二饭堂 · 二楼外廊':'二饭堂 · 正门';walkHud();redraw()
     });
     teleport(revision);return
  }
@@ -1549,6 +1593,19 @@ async function start(){
     endWalk();setFlying(true);activePreset(-1);
     fly.position.copy(point([-91,-3.81,3.96]));
     fly.lookAt(point([-91,-2,.84]));groundHeight=grade();updateFlight();return
+ }
+ if(['tennisGate','tennis','tennisLane','librarySquare'].includes(revision)){
+    const [pos,aim,label]={
+       tennisGate:[N(10.32,69.4,2.96),N(19,69.4,5.07),'高三楼 · 网球场入口'],
+       tennis:[N(38.6,94.28,3.02),N(23.8,67,8.18),'高三楼 · 网球场'],
+       tennisLane:[N(9.28,84,2.95),N(35,76,6.12),'网球场 · 林荫道'],
+       librarySquare:[N(5.6,83,2.955),N(.3,45,6.46),'图书馆 · 展翼雕塑']
+    }[revision];
+    registerStart(revision,()=>{
+       startAt(pos,aim,label,outdoorStops.find(([,name])=>name==='高三楼网球场')[0]);
+       if(!player.first)player.toggleView()
+    });
+    teleport(revision);return
  }
  if(revision==='senior'||revision==='portico'){
     registerStart(revision,()=>{
