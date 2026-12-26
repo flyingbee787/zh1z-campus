@@ -33,8 +33,6 @@ export function panel(){
  #liveCount{font-size:12px;color:#90f2dd;border-left:1px solid #ffffff42;padding-left:8px}
  #campusLive .bar :is(#chatBtn,#nearbyLaughs){border-left:1px solid #ffffff28;border-radius:0;white-space:nowrap}
  #campusLive .bar #nearbyLaughs{border-radius:0 10px 10px 0;font-size:12px}
- #nearbyLaughs:after{content:"";width:25px;height:15px;flex:none;border-radius:9px;background:radial-gradient(circle at 7.5px 50%,white 5px,transparent 5.6px),#72858a}
- #nearbyLaughs[aria-checked=true]:after{background:radial-gradient(circle at 17.5px 50%,white 5px,transparent 5.6px),#0fad8c}
  @media(min-width:971px) and (max-width:1140px){#campusLive .bar{max-width:calc(50vw - 130px)}}
  #campusLive #unread{color:#ffdf76}
  #liveCard{position:absolute;top:calc(100% + 8px);width:min(318px,calc(100vw - 22px));max-height:calc(100dvh - 169px);padding:14px;background:#fcfffe;box-shadow:0 8px 28px #06272f40;border:1px solid #cce2dc;border-radius:17px;overflow:auto;overscroll-behavior:contain}
