@@ -1,3 +1,5 @@
+import {occlusion} from './occlusion.js';
+import {districts} from './districts.js';
 // Runtime batching for the static campus. Keep the source GLB and picking roots intact.
 import * as T from 'three';
 import {lightType} from './night.js';
@@ -178,7 +180,7 @@ function prepare(s,renderer,shades,forest,water){
  for(const {a,size,parts} of groups){
    const mat=lit(maps.get(size)),white=lit(null,true);
    const batch=new T.Mesh(weld(parts,size,sets.get(size)),mat);
-   batch.name=a.name+(size?' · 贴面 '+size:' · 构件');
+   batch.userData.batchSize=size;batch.name=a.name+(size?' · 贴面 '+size:' · 构件');
    batch.castShadow=batch.receiveShadow=true;
    a.remove(...parts);a.add(batch);shades.push([batch,mat,white])
  }
@@ -257,24 +259,26 @@ function prepare(s,renderer,shades,forest,water){
 }
 // An exact depth prepass for major opaque walls, slabs and roofs. Retain the
 // original local coordinates so that depth rounds exactly as in the colour pass.
-function opaqueDepth(s,scene){
+function opaqueDepth(s,scene,occluders){
  const mat=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false});
  const layer=new T.Group();
  layer.renderOrder=-10;scene.add(layer);
  const a=new T.Vector3(),b=a.clone(),c=a.clone();
  for(const root of s.children){
    if(root.isInstancedMesh)continue;
-   const vertices=[];
+   const vertices=[],contributors=[];
    root.traverse(o=>{
      if(!o.isMesh||!o.geometry.index||o.material.transparent||!o.matrixWorld.equals(root.matrixWorld))return;
-     const pos=o.geometry.attributes.position,idx=o.geometry.index.array;
+     const pos=o.geometry.attributes.position,idx=o.geometry.index.array,start=vertices.length;
      for(let i=0;i<idx.length;i+=3){
        a.fromBufferAttribute(pos,idx[i]);b.fromBufferAttribute(pos,idx[i+1]);c.fromBufferAttribute(pos,idx[i+2]);
        if(b.sub(a).cross(c.sub(a)).lengthSq()<5)continue;
        for(let j=i;j<i+3;j++)vertices.push(pos.getX(idx[j]),pos.getY(idx[j]),pos.getZ(idx[j]))
      }
+     if(vertices.length!==start)contributors.push(o)
    });
    if(vertices.length<90)continue;
+   for(const o of contributors)occluders.add(o);
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
    const z=new T.Mesh(g,mat);z.matrixAutoUpdate=z.matrixWorldAutoUpdate=false;
    z.matrixWorld.copy(root.matrixWorld);layer.add(z)
@@ -288,7 +292,17 @@ export function optimize(s,R,shades,forest,scene){
  const {plants,solid}=prepare(s,R,shades,forest,water);
  const hop=aviary(scene,s,shades);
  const mirrors=hallMirrors(s,scene,R,solid);
- const depth=opaqueDepth(s,scene);
+ const occluders=new WeakSet(),depth=opaqueDepth(s,scene,occluders);
+ // Never drop a mesh that still writes into the depth prepass. Keep water,
+ // large building surfaces and the full collision geometry at all distances.
+ const size=new T.Vector3();
+ for(const part of solid){
+    const span=part.box.getSize(size).length();
+    part.flightRange=span<16&&!occluders.has(part.o)&&!water.has(part.o)?Math.max(75,span*15):Infinity
+ }
+ const batches=districts(solid,water,scene,depth),walls=occlusion(solid,water);
+ const render=water.render;
+ water.render=(camera,photo)=>batches.draw(depth,()=>render(camera,photo));
  const frustum=new T.Frustum(),proj=new T.Matrix4();
  const reflectedFrustum=new T.Frustum(),reflectionProj=new T.Matrix4();
  function reflectInstances(camera,range,render){
@@ -324,24 +338,38 @@ export function optimize(s,R,shades,forest,scene){
     depth.visible=!section&&R.domElement.width*R.domElement.height>1700000;
     const shadow=R.shadowMap.needsUpdate;
     frustum.setFromProjectionMatrix(proj.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-    for(const {o,box,bounds,base} of solid){
+    const transit=waterState.transit&&!shadow&&!section&&camera.isPerspectiveCamera;
+    const turn=waterState.turning&&!shadow&&!section&&camera.isPerspectiveCamera;
+    walls.begin(camera,frustum,turn);
+    batches.prepare(turn,frustum,camera.position,walls);
+    for(const {o,box,bounds,base,group,flightRange} of solid){
+       if(turn&&group?.use){o.layers.set(1);continue}
        if(!base&&!o.material.transparent)o.renderOrder=camera.isPerspectiveCamera?Math.min(240,Math.floor(bounds.distanceToPoint(camera.position)/4)):0;
        // Layer 1 is not visible to the camera. Keep roots for picking, toggles and sections.
-       o.layers.set(shadow||frustum.intersectsBox(box)?0:1)
+       const visible=shadow||frustum.intersectsBox(box)&&
+          (!transit||flightRange===Infinity||box.distanceToPoint(camera.position)<=flightRange)&&
+          (!turn||!walls.hidden(box));
+       o.layers.set(visible?0:1)
     }
     // Section views still need the complete set of beds on the selected floor.
     const pixelScale=R.domElement.height*.5*camera.projectionMatrix.elements[5];
     for(const p of plants.values()){
        if(section&&!shadow&&!p.bed)continue;
-       const near=[],far=[];
+       const near=p.drawNear??=[],far=p.drawFar??=[];
+       near.length=far.length=0;
+       const limit=transit&&p.bed?42:(p.water||p.fit)&&!section&&!shadow&&camera.isPerspectiveCamera?55:
+          turn&&waterState.swift&&p.bed?98:Infinity;
+       const treeRange=transit?39:turn?(waterState.swift?108:148):Infinity;
        for(let i=0;i<p.items.length;i++){
           const box=p.bounds[i];
-          if((p.water||p.fit)&&!section&&!shadow&&camera.isPerspectiveCamera&&box.distanceToPoint(camera.position)>55)continue;
           if(!shadow&&!section&&!frustum.intersectsBox(box))continue;
+          if(limit!==Infinity&&box.distanceToPoint(camera.position)>limit)continue;
+          if(turn&&walls.hidden(box))continue;
           let detailed=true;
-          if(moving&&p.distant&&!shadow){
-             const pixels=p.scale[i]*pixelScale/(camera.isPerspectiveCamera?Math.max(1,box.distanceToPoint(camera.position)):1);
-             detailed=pixels>(p.detail[i]?10:12);
+          if((moving||transit||turn)&&p.distant&&!shadow){
+             const distance=camera.isPerspectiveCamera?Math.max(1,box.distanceToPoint(camera.position)):1;
+             const pixels=p.scale[i]*pixelScale/distance;
+             detailed=distance<treeRange+(p.detail[i]?6:0)&&(!moving||pixels>(p.detail[i]?10:12));
           }
           p.detail[i]=detailed;
           (detailed?near:far).push(i)
@@ -355,7 +383,7 @@ export function optimize(s,R,shades,forest,scene){
     water.before(camera,frustum,waterState,solid,reflectInstances);
     return hopping
  }
- before.geometry={solid,plants};
+ before.geometry={solid,plants,batches};
  before.water=water;
  return before
 }

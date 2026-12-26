@@ -1,3 +1,4 @@
+import {mirrorWarmup} from './mirror-warmup.js';
 // Adapted from flyingbee787, zh1z-campus PR #5.
 import * as T from 'three';
 import {waterMaterial,waveTexture} from './water-shader.js';
@@ -129,6 +130,7 @@ export function campusWater(renderer,scene,coarse){
     }
  }
 
+ const ready=mirrorWarmup(renderer,scene,registered);
  const mirror=new T.PerspectiveCamera(),aim=new T.Vector3(),normal=new T.Vector3(0,1,0);
  mirror.layers.enable(1);
  const plane=new T.Plane(),clip=new T.Vector4(),corner=new T.Vector4(),mirrorProjection=new T.Matrix4();
@@ -156,7 +158,7 @@ export function campusWater(renderer,scene,coarse){
     const {x:width,y:height}=renderer.getSize(viewport);
     // The instant camera has a portrait sensor even on a landscape display.
     const aspect=camera.aspect||width/Math.max(1,height);
-    const moving=!state.shoot&&now-lastMotion<.14;
+    const moving=!state.shoot&&(state.turning||now-lastMotion<.14);
     const limit=coarse?(moving?192:256):(moving?320:512);
     const scale=limit/Math.max(aspect,1);
     const w=Math.max(1,Math.round(aspect*scale)),h=Math.max(1,Math.round(scale));
@@ -166,7 +168,10 @@ export function campusWater(renderer,scene,coarse){
     // The cached projection still maps world points during a turn or zoom.
     // Only a large change in eye position makes its reflected parallax stale.
     const reusable=sameScene&&lastPosition.setFromMatrixPosition(cached.view).distanceToSquared(camera.position)<(coarse?3:2)**2;
-    if(renderer.shadowMap.needsUpdate||(!state.shoot&&now-(cached?.time??-Infinity)<refreshInterval))return reusable&&useReflection(now,state.shoot);
+    // Reproject the previous capture during short turns. Never reuse stale
+    // parallax after a long step, and never throttle the shutter.
+    const interval=state.turning&&reusable?(state.swift ? .48 : .32):refreshInterval;
+    if(renderer.shadowMap.needsUpdate||(!state.shoot&&now-(cached?.time??-Infinity)<interval))return reusable&&useReflection(now,state.shoot);
 
     mirror.position.copy(camera.position);mirror.position.y=2*entry.height-mirror.position.y;
     camera.getWorldDirection(aim).reflect(normal).add(mirror.position);
@@ -211,6 +216,7 @@ export function campusWater(renderer,scene,coarse){
        renderer.shadowMap.autoUpdate=renderer.shadowMap.needsUpdate=false;
        renderer.xr.enabled=false;
        renderer.setRenderTarget(capture.target);
+       if(!ready(state,mirror))return false;
        reflectInstances(mirror,range,()=>renderer.render(scene,mirror));
        capture.matrix.multiplyMatrices(borderMatrix,mirrorProjection);
        capture.view.copy(camera.matrixWorld);capture.projection.copy(camera.projectionMatrix);

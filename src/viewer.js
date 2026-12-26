@@ -100,7 +100,7 @@ for(let step=1;step<=5;step++){
    }
 }
 // Draw on demand. Multiple orbit/pointer events in the same refresh only need one pass.
-let pending=0,settle=0,reduced=false,lightMode=false,inLayout=false,waterTimer=0,pendingWater=false;
+let pendingMove=false,pending=0,settle=0,reduced=false,lightMode=false,inLayout=false,waterTimer=0,pendingWater=false;
 const waterMode=el('waterMode'),waterKey='zhyz.water.v1';
 waterMode.value=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)?'waves':'full';
 try{
@@ -115,10 +115,10 @@ const measure=el('perfPanel'),meter=el('meter'),fps=el('fps');
 let lastDraw=0,windowStart=0,frames=0,recent=0,reportTime=0,sleepTimer=0;
 function scheduleView(moving=true,forWater=false){
  if(inLayout)return;
- if(pending){if(!forWater)pendingWater=false;return}
- pendingWater=forWater;
+ if(pending){if(moving)pendingMove=true;if(!forWater)pendingWater=false;return}
+ pendingMove=moving;pendingWater=forWater;
  pending=requestAnimationFrame(()=>{
-    const waterOnly=pendingWater;
+    const waterOnly=pendingWater;moving=pendingMove;
     pending=0;pendingWater=false;
     if(waterOnly&&document.hidden)return;
     // A pending movement tick renders after stepping the motor. Let it own
@@ -172,7 +172,7 @@ meter.onclick=performancePanel;
 el('hideMeter').onclick=performancePanel;
 function setLight(active){
  lightMode=active;toggle('fullQuality',!active);toggle('fastMotion',active);
- el('perfNote').textContent=active?'移动时简化远树、降低分辨率，停止后恢复。':'保持原分辨率和完整植被。移动镜头时统计帧率。';
+ el('perfNote').textContent=active?'移动时降低分辨率，转向时合并远景。快速飞行时暂停动态水效。':'保持原分辨率，转向时合并远景。快速飞行时暂停动态水效。停下后恢复。';
  redraw()
 }
 el('fullQuality').onclick=()=>setLight(false);
@@ -185,6 +185,42 @@ function motionSettings(moving){
  }
  if(settle)clearTimeout(settle);
  settle=want?setTimeout(()=>redraw(),210):0
+}
+// Use actual translation, not redraw frequency: hovering, turning in place and
+// photo mode should keep the selected water quality. Free flight is on demand,
+// so it also needs a final redraw after the last movement event.
+const flightEye=new T.Vector3();
+let flightTime=0,flightUntil=0,flightTimer=0;
+function passingBy(){
+ if(camera!==fly||photo.active||section||document.hidden||(visit&&!player.m.riding)){
+    if(flightTimer)clearTimeout(flightTimer);
+    flightTime=flightUntil=flightTimer=0;
+    return false
+ }
+ const now=performance.now(),dt=now-flightTime;
+ const distance=flightEye.distanceTo(fly.position);
+ const speed=visit?Math.hypot(player.m.flightSpeed,player.m.vy):distance*1000/Math.max(1,dt);
+ flightTime=now;flightEye.copy(fly.position);
+ if(distance>.001&&dt<250&&speed>(now<flightUntil?3:6)){
+    flightUntil=now+220;
+    clearTimeout(flightTimer);
+    flightTimer=setTimeout(()=>{flightTimer=0;scheduleView(false)},225)
+ }
+ return now<flightUntil
+}
+// Only explicit camera rotation activates turn LOD. Network redraws and
+// water animation alone must not change the surroundings.
+let turnTime=0,turnUntil=0,turnTimer=0,turnRate=0,turnSwift=false
+function noteTurn(radians){
+ const now=performance.now(),dt=Math.min(80,Math.max(8,now-turnTime))
+ turnRate=(now-turnTime>140?0:turnRate)*.6+Math.min(6,radians*1000/dt)*.4
+ turnTime=now
+ const active=now<turnUntil
+ if(turnRate<(active ? .09 : .18))return
+ turnSwift=turnRate>(active&&turnSwift ? .48 : .82)
+ turnUntil=now+195
+ clearTimeout(turnTimer)
+ turnTimer=setTimeout(()=>scheduleView(false),205)
 }
 function redraw(moving=false){
  if(!visibleSet||inLayout)return;
@@ -214,8 +250,10 @@ function redraw(moving=false){
  lens.updateMatrixWorld();
  drawLive?.(night,photo.active?photo:null);
  sky.position.copy(lens.position);
+ const transit=passingBy();
+ const turning=camera===fly&&!photo.active&&!section&&!picked&&colored&&performance.now()<turnUntil
  const hopping=visibleSet(lens,section,reduced,visit?player.root:null,{
-    enabled:waterMode.value!=='off'&&colored&&!section&&!document.hidden,
+    turning,swift:turning&&turnSwift,transit,enabled:!transit&&waterMode.value!=='off'&&colored&&!section&&!document.hidden,
     reflect:waterMode.value==='full',night,trees,winter:false,shoot:photo.shooting,
     campus:model,sky,floor
  });
@@ -1419,6 +1457,7 @@ canvas.addEventListener('pointermove',e=>{
 function rotateView(dx,dy){
  if(camera!==fly)return;
  if(visit&&(visit.guide||visit.place!=='手动步行'))manualTakeover();
+ noteTurn(Math.hypot(dx,dy)*.004);
  fly.rotation.y-=dx*.004;
  fly.rotation.x=T.MathUtils.clamp(fly.rotation.x-dy*.004,-Math.PI/2+.001,Math.PI/2-.001);
  if(visit){fly.rotation.x=limitPitch(fly.rotation.x);drawMap();scheduleView()}else updateFlight(true,true)
@@ -1878,6 +1917,7 @@ async function start(){
        look(dx,dy){
           if(visit?.guide)manualTakeover();
           const scale=2.1/Math.max(310,Math.min(innerWidth,innerHeight));
+          noteTurn(Math.hypot(dx,dy)*scale);
           fly.rotation.y-=dx*scale;
           fly.rotation.x=limitPitch(fly.rotation.x-dy*scale);
           if(visit)scheduleView();else updateFlight(true,true)
