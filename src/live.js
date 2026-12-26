@@ -491,7 +491,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
        const emoji=laughing?(p.character==='niulai'?'📣':'😂'):now<p.until?p.emoji:'';
        const tag=p.name+'/'+p.color+emoji;
        if(tag!==o.tag){label.draw(p.name,p.color,emoji);o.tag=tag}
-       label.sprite.visible=!photo&&distance<36;
+       label.sprite.visible=!photo?.hideIds&&distance<36;
        label.sprite.scale.set(1.5,.235,1).multiplyScalar(Math.max(1,distance/5.5))
     }
     if(onPitch){

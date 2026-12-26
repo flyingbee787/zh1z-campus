@@ -5,7 +5,7 @@ import {bindStick} from './mobile.js';
 
 const el=id=>document.getElementById(id);
 const clamp=T.MathUtils.clamp;
-const moves=['KeyW','KeyA','KeyS','KeyD'];
+const moves=['KeyW','KeyA','KeyS','KeyD','KeyE','KeyQ'];
 
 // 4 mm side margins, 6 mm above the image and 18 mm below.
 function paper(image){
@@ -35,14 +35,25 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
  const download=el('instantDownload'),save=el('instantSave');
  const preview=el('instantPreview'),previewImage=el('instantImage'),view=el('instantView');
  const previewPaper=el('previewPaper');
- let photoURL,mobile,hideSelf=false,session=0,skip;
- function self(value){
-   hideSelf=value;
-   el('miniSelf').textContent=value?'显示自己':'隐藏自己';
-   el('miniSelf').setAttribute('aria-pressed',value);
+ let photoURL,mobile,session=0,skip;
+ const display=el('miniDisplay'),options=el('miniRight'),settings=el('miniSettings');
+ function showOptions(open){
+   options.hidden=!open;
+   display.setAttribute('aria-expanded',open)
+ }
+ display.onclick=()=>showOptions(options.hidden);
+ dialog.addEventListener('pointerdown',e=>{
+   if(!options.hidden&&!settings.contains(e.target))showOptions(false)
+ },true);
+ dialog.addEventListener('focusin',e=>{
+   if(!options.hidden&&!settings.contains(e.target))showOptions(false)
+ });
+ const showSelf=el('miniSelf'),showOthers=el('miniOthers'),showIds=el('miniIds');
+ function updateVisibility(){
+   showIds.closest('label').hidden=!showOthers.checked;
    scheduleView()
  }
- el('miniSelf').onclick=()=>self(!hideSelf);
+ options.onchange=updateVisibility;
  el('skipPrint').onclick=el('skipPreview').onclick=previewImage.onclick=()=>skip?.();
  function showPreview(){
    if(!photoURL||preview.open)return;
@@ -57,24 +68,51 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
  const keys=new Set(),captured=new Set(),pointers=new Map(),delta=new T.Vector3();
  const stick=el('instantStick'),axis={x:0,z:0,power:0};
  const centerStick=bindStick(stick,axis,startMoving);
- let film,near=false,hideOthers=false,shoot=false;
+ const altitude=el('instantAltitude');
+ let liftFinger=null,lift=0,liftMoved=false;
+ function resetTouch(){
+   centerStick();pointers.clear();liftFinger=null;lift=0
+ }
+ for(const button of altitude.children){
+   const direction=button.id==='miniUp'?1:-1;
+   button.onpointerdown=e=>{
+     if(e.button!==0||liftFinger!==null)return;
+     e.preventDefault();
+     button.setPointerCapture(e.pointerId);
+     liftFinger=e.pointerId;lift=direction;liftMoved=false;startMoving()
+   };
+   button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
+     if(e.pointerId!==liftFinger)return;
+     if(e.type==='pointerup'&&!liftMoved)nudge();
+     liftFinger=null;lift=0
+   };
+   // Also support a quick tap between frames or an assistive click.
+   button.onclick=e=>{if(!e.detail)nudge()};
+   function nudge(){
+     camera.position.y+=direction*(near?.025:.15);redraw()
+   }
+ }
+ let film,near=false,shoot=false;
  let last,animation,shot=0;
  function layout(){
    // The stick and the fingers on the viewfinder use screen coordinates.
-   centerStick();pointers.clear();
+   resetTouch();
    const width=innerWidth,height=innerHeight;
    const camW=Math.min(width-16,clamp(height*.48,210,456));
    const top=camW*116/460;
    dialog.style.setProperty('--bot-rail',clamp(height*.1,58,78)+'px');
    const bottom=height-el('miniBottom').getBoundingClientRect().top;
-   const stickBox=stick.getBoundingClientRect();
+   const stickBox=stick.getBoundingClientRect(),liftBox=altitude.getBoundingClientRect();
    const start=top+(height>470?30:9);
    let end=height-bottom-7;
-   // Leave room below the frame if the stick won't fit beside it.
-   const stacked=stickBox.width>0 && (width-(end-start)*46/62)/2<stickBox.right+8;
-   if(stacked)end=stickBox.top-8;
+   // Keep both movement controls clear of the viewfinder.
+   const sideMargin=stickBox.width?Math.max(stickBox.right,width-liftBox.left):0;
+   const sideWidth=width-2*(sideMargin+8);
+   const aboveControls=Math.min(stickBox.top-8,liftBox.top-20);
+   const stacked=stickBox.width>0&&sideWidth<Math.max(1,aboveControls-start)*46/62;
+   if(stacked)end=aboveControls;
    dialog.classList.toggle('stacked',stacked);
-   const w=Math.min(width-16,Math.max(1,end-start)*46/62),h=w*62/46;
+   const w=Math.min(stacked?width-16:sideWidth,Math.max(1,end-start)*46/62),h=w*62/46;
    const center=(start+end)/2;
    Object.assign(frame.style,{left:(width-w)/2+'px',top:center-h/2+'px',width:w+'px',height:h+'px'});
    const paperW=camW*284/460,paperH=paperW*86/54,slot=top*88.5/116;
@@ -101,12 +139,6 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
    dialog.classList.toggle('closeup',near);
    scheduleView()
  }
- function others(value){
-   hideOthers=value;
-   el('miniOthers').textContent=value?'显示他人':'隐藏他人';
-   el('miniOthers').setAttribute('aria-pressed',value);
-   scheduleView()
- }
  function open(){
    if(dialog.open)return;
    const player=prepare();
@@ -127,15 +159,17 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
    el('downloadHint').hidden=save.hidden=mobile;
    view.hidden=!mobile;
    el('instantTips').textContent=document.body.classList.contains('touchMode')?
-     '摇杆移动机位　拖动转向　双指平移或捏合':'WASD 移动　拖动转向　空格拍照';
+     '左手摇杆移动　右手按住升降　拖动转向　双指平移或捏合':'WASD 移动　Q 降 / E 升　拖动转向　空格拍照';
    dialog.showModal();
    if(!mobile)shutter.focus({preventScroll:true});
-   zone(false);self(false);others(false);layout();redraw()
+   showSelf.checked=showOthers.checked=showIds.checked=true;
+   updateVisibility();zone(false);layout();redraw()
  }
  function stop(){
-   centerStick();keys.clear();pointers.clear();cancelAnimationFrame(animation);animation=0
+   resetTouch();keys.clear();cancelAnimationFrame(animation);animation=0
  }
  function dismiss(){
+   showOptions(false);
    shot++;skip?.();skip=null;shoot=false;
    dialog.classList.remove('developing');
    stage.hidden=card.disabled=download.hidden=true;
@@ -233,9 +267,13 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
    last=now;
    if(axis.power)delta.set(axis.x,0,axis.z).multiplyScalar(axis.power);
    else delta.set(keys.has('KeyD')-keys.has('KeyA'),0,keys.has('KeyS')-keys.has('KeyW')).normalize();
-   camera.position.addScaledVector(delta.applyQuaternion(camera.quaternion),(near?1:6)*dt);
+   // Height is world-aligned even when the lens points up or down.
+   delta.applyQuaternion(camera.quaternion);
+   if(lift&&dt>0)liftMoved=true;
+   delta.y+=(lift||keys.has('KeyE')-keys.has('KeyQ'))*.5;
+   camera.position.addScaledVector(delta,(near?1:6)*dt);
    if(delta.lengthSq())redraw();
-   if(keys.size||axis.power)animation=requestAnimationFrame(move)
+   if(keys.size||axis.power||lift)animation=requestAnimationFrame(move)
  }
  window.addEventListener('keydown',e=>{
    const code=e.code;
@@ -246,6 +284,7 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
    }
    e.stopImmediatePropagation();
    if(preview.open||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+   if(code==='Space'&&(options.contains(e.target)||altitude.contains(e.target)))return;
    captured.add(code);
    if(code!=='KeyI'&&code!=='Space'&&!moves.includes(code))return;
    e.preventDefault();
@@ -258,12 +297,15 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
  window.addEventListener('blur',()=>{stop();captured.clear()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
  window.addEventListener('pagehide',()=>close(false));
- dialog.oncancel=e=>{e.preventDefault();close()};
+ dialog.oncancel=e=>{
+   e.preventDefault();
+   if(options.hidden)close();
+   else{showOptions(false);display.focus({preventScroll:true})}
+ };
  el('instantOpen').onclick=open;
  el('miniBack').onclick=()=>close();
  el('zoneNear').onclick=()=>zone(true);
  el('zoneFar').onclick=()=>zone(false);
- el('miniOthers').onclick=()=>others(!hideOthers);
  shutter.onclick=capture;card.onclick=()=>skip?skip():dismiss();
  // A missed release must not turn the next drag into a two-finger pan.
  function prunePointers(){
@@ -298,5 +340,5 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
    scheduleView()
  };
  surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=e=>pointers.delete(e.pointerId);
- return {camera,open,close,render,layout,get shooting(){return shoot},get session(){return session},get hideSelf(){return hideSelf},get active(){return dialog.open},get hideOthers(){return hideOthers}}
+ return {camera,open,close,render,layout,get shooting(){return shoot},get session(){return session},get hideSelf(){return !showSelf.checked},get active(){return dialog.open},get hideOthers(){return !showOthers.checked},get hideIds(){return !showIds.checked}}
 }
