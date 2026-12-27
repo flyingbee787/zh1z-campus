@@ -22,8 +22,11 @@ async def test():
     except InvalidStatus:
         pass
     connections = []
-    limit = 256
-    group_size = limit // 8
+    # Regular runs use 30 clients. The service still accepts 256.
+    capacity = 256
+    full = '--capacity' in sys.argv
+    limit, groups = (capacity, 8) if full else (30, 6)
+    group_size = limit // groups
     counts = [0]*limit
     poses = [{} for _ in counts]
     flags = [{} for _ in counts]
@@ -50,11 +53,11 @@ async def test():
                 if msg[0] == 'say':
                     chat[i].append(msg[-1])
                 if i == 0 and msg[0] == 'list':
-                    assert msg[2] == limit
+                    assert msg[2] == capacity
                     names[:] = [x[1] for x in msg[1]]
     readers = []
     try:
-        for i in range(limit+1):
+        for i in range(limit+int(full)):
             c = await connect(url, origin=origin, proxy=None)
             await c.send(json.dumps(['join', 'zh1z_0001', i%8]))
             if i == limit:
@@ -80,8 +83,8 @@ async def test():
                 x = step*9
                 stamps[x] = time.monotonic()
                 for i,c in enumerate(connections):
-                    # First all in one plaza, then eight groups spaced 110 m apart.
-                    z = i*15 if phase==0 else (i//group_size%4-2)*5500+i%group_size*23
+                    # First all in one plaza, then equal groups spaced 110 m apart.
+                    z = i*(15 if full else 120) if phase==0 else (i//group_size%(groups//2)-2)*5500+i%group_size*23
                     dx = 5500 if phase and i>=limit//2 else 0
                     await c.send(json.dumps(['move', x+dx, 0, z, 40, step%2]))
                 if step == 4 and not phase:
@@ -94,7 +97,7 @@ async def test():
             elapsed = time.monotonic()-start
             load = (cpu()-baseline)/elapsed if baseline is not None else None
             p95 = sorted(latency)[int(.95*len(latency))]
-            print('groups',8 if phase else 1,'payload Mbps',round(sum(counts)*8/1e6/elapsed,3),
+            print('groups',groups if phase else 1,'payload Mbps',round(sum(counts)*8/1e6/elapsed,3),
                   'samples',len(latency),'p95 ms',round(p95,1),'cpu cores',round(load,3) if load is not None else 'n/a',flush=True)
             if load is not None:
                 assert load < .55
@@ -129,8 +132,8 @@ async def test():
             await replacement.send('["join","replacement",2]')
             assert json.loads(await replacement.recv())[0] == 'self'
             packet = json.loads(await replacement.recv())
-            assert packet[0] == 'list' and len(packet[1]) == packet[2] == limit
-        print('PASS | 256 clients, 257th rejected, slot reuse, names, origin, proximity, re-entry, cooldown, chat, movement')
+            assert packet[0] == 'list' and len(packet[1]) == limit and packet[2] == capacity
+        print(f'PASS | {limit} clients, slot reuse, names, origin, proximity, re-entry, cooldown, chat, movement')
     finally:
         await asyncio.gather(*(c.close() for c in connections))
         await asyncio.gather(*readers)

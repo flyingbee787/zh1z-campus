@@ -1,4 +1,4 @@
-import {makeBroom} from './broom.js';
+import {mountController} from './ride.js';
 import * as T from 'three';
 import player from './player.json';
 import {addFace} from './niulai-face.js';
@@ -246,15 +246,12 @@ export function createNiulai(compact=false){
     shirts.get(style).visible=true
  }
 
- let broom;
+ const mount=mountController(root,compact,-.053);
  function pose(phase,walk,run,air,velocity,squash,blink=0,voiceTime=-1,kick=null,ride=null){
     root.rotation.set(ride?.pitch||0,0,ride?.bank||0);
-    if(broom)broom.visible=!!ride;
+    const bird=mount(ride);
     if(ride){
-       if(!broom){broom=makeBroom(compact);root.add(broom)}
        const {speed,time}=ride,bob=.015*sin(time*3.1),lean=.19+.26*speed;
-       broom.position.set(0,bob,-.053);
-       broom.animate?.(time,speed);
        body.position.y=.336+bob;
        body.rotation.set(lean,0,0);
        body.scale.setScalar(1);
@@ -265,7 +262,7 @@ export function createNiulai(compact=false){
        for(const {s,leg,knee,ankle,arm,wrist} of limbs){
           leg.scale.y=1;
           leg.position.y=.309+bob;
-          leg.rotation.set(-.92+.24*speed,0,s*.39);
+          leg.rotation.set(bird?-1.02+.13*speed:-.92+.24*speed,0,s*(bird?.84:.39));
           knee.rotation.x=1.52+.19*speed;
           ankle.rotation.set(.12+.18*speed,s*.13,0);
           arm.rotation.set(-.87-.34*speed-s*.048,0,-s*.94);

@@ -7,6 +7,8 @@ __pycache__/
 *.pyc
 *.blend*
 *.glb
+!/assets/peacock/peacock_mid.glb
+!/assets/peacock/peacock_low.glb
 *.gz
 *.mp3
 *.jpg

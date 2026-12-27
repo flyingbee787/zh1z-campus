@@ -29,12 +29,12 @@ function badge(){
  }}
 }
 
-export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionCharacter){
+export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionCharacter,setMount){
  let field,crowd;
  const box=panel(),$=id=>document.getElementById(id);
  const card=$('liveCard'),people=new Map(),muted=new Set(),characters=new Map();
  const nearby=nearbyLaughs($('nearbyLaughs'),refresh);
- let capacity=null,brooms=false,poseFlags=false,uniforms=false,splitLook=false,characterLook=false;
+ let capacity=null,brooms=false,poseFlags=false,uniforms=false,splitLook=false,characterLook=false,mountLook=false;
  const frustum=new T.Frustum(),projection=new T.Matrix4(),bounds=new T.Sphere();
  function inView(point,here){
     const d=point.distanceTo(here);
@@ -55,6 +55,11 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
  const legacyKit=saved.color && kits.has(saved.color)?saved.color:0;
  let kit=kits.has(saved.kit)?saved.kit:legacyKit||(preview&&saved.color==null?8:0);
  let character=characterId(saved.character);
+ const mounts={frog:'peacock',niulai:'broom'};
+ for(const key of characterOptions.keys()){
+    const m=saved.mounts?.[key];
+    if(m==='peacock'||m==='broom')mounts[key]=m
+ }
  const validColor=value=>Number.isInteger(value)&&!!colors[value];
  // Keep the original palette slot for existing saves. Characters with a
  // signature colour remember their own dye.
@@ -76,7 +81,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
     read:()=>{unread=0},self:()=>id,refresh});
  function save(){
     dyes[dyeSlot(character)]=color;
-    try{localStorage.setItem(storageKey,JSON.stringify({name,color,kit,character,enabled,dyes}))}catch{}
+    try{localStorage.setItem(storageKey,JSON.stringify({name,color,kit,character,enabled,dyes,mounts}))}catch{}
  }
  function status(s){
     $('liveCount').textContent=id?people.size+' 在线':s;
@@ -88,6 +93,8 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
  function look(){
     save();
     setActionCharacter(character);
+    setMount(mounts[character]);
+    for(const b of $('mountChoices').children)b.setAttribute('aria-pressed',String(b.dataset.mount===mounts[character]));
     $('liveName').textContent=name;
     if(document.activeElement!==$('nick'))$('nick').value=name;
     $('lookBtn').querySelector('i').style.background=hex(color);
@@ -100,7 +107,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
     card.hidden=!key;
     card.classList.toggle('chatOpen',key==='chat');
     if(!key){box.querySelector(':focus')?.blur();return}
-    halt();active=key;
+    halt(key);active=key;
     for(const b of box.querySelectorAll('[data-tab]')){
        const on=b.dataset.tab===key;
        $(b.dataset.tab).hidden=!on;b.setAttribute('aria-selected',String(on))
@@ -121,7 +128,8 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
     return false
  }
  function sendLook(){
-    if(characterLook)send('look',name,color,kit,character);
+    if(mountLook)send('look',name,color,kit,character,mounts[character]);
+    else if(characterLook)send('look',name,color,kit,character);
     else if(splitLook)send('look',name,color,kit);
     else send('look',name,uniforms&&kit?kit:color)
  }
@@ -129,6 +137,9 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
     look();clearTimeout(editTimer);
     editTimer=setTimeout(()=>{editTimer=null;if(id)sendLook()},210)
  }
+ for(const b of $('mountChoices').children)b.onclick=()=>{
+    if(mounts[character]!==b.dataset.mount){mounts[character]=b.dataset.mount;edit()}
+ };
  for(const [key,{label,icon}] of characterOptions){
     const b=document.createElement('button'),symbol=document.createElement('span');
     b.type='button';b.dataset.character=key;
@@ -262,8 +273,8 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
           send('football')
        }
        id=a;poseFlags=b==='pose-v2';uniforms=c==='uniform-v1';splitLook=d==='outfit-v2';
-       characterLook=features.includes('characters-v1');attempts=0;
-       if(!editTimer&&((uniforms&&kit)||(characterLook&&character!==defaultCharacter)))sendLook();
+       mountLook=features.includes('mounts-v1');characterLook=features.includes('characters-v1');attempts=0;
+       if(!editTimer&&((mountLook&&mounts[character]==='peacock')||(uniforms&&kit)||(characterLook&&character!==defaultCharacter)))sendLook();
        return
     }
     if(op==='list'){
@@ -272,7 +283,8 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
        for(const key of people.keys())if(!present.has(key)){people.delete(key);muted.delete(key);remove(key)}
        for(const [key,n,k] of a){
           const p=people.get(key)||{};
-          p.name=n;p.color=k;p.kit=kits.has(c?.[key])?c[key]:0;p.character=characterId(d?.[key]);people.set(key,p);
+          p.name=n;p.color=k;p.kit=kits.has(c?.[key])?c[key]:0;p.character=characterId(d?.[key]);
+          p.mount=features[0]?.[key]==='peacock'?'peacock':'broom';people.set(key,p);
           if(key===id&&n!==name&&!editTimer){
              name=n;hint('昵称重复，已分配 '+n,true);look()
           }
@@ -352,7 +364,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
        if(send(poseFlags?'pose':'move',...pose)){last=key;lastAt=Date.now()}
     }
  }
- let then=0;
+ let then=0,wingTimer=0;
  draw.applyLocalLook=()=>{
     const player=getPlayer();
     if(player&&(localCharacter!==character||localTint!==color||localKit!==kit)){
@@ -414,6 +426,9 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
     }
     near.sort((a,b)=>a[1].metric-b[1].metric);
     near.length=Math.min(near.length,onPitch?crowd.limit:15);
+    if(!wingTimer&&!document.hidden&&near.some(([,p])=>p.riding&&p.mount==='peacock')){
+       wingTimer=setTimeout(()=>{wingTimer=0;if(!document.hidden)refresh(false)},33)
+    }
     const places=[];
     let slot=0,rank=0,created=0;
     for(const [key,p] of near){
@@ -470,9 +485,12 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
           dest.copy(here).add(o.spot)
        }else if(distance<.68){
           const i=slot++;
-          if(!o.offset||o.slot!==i){
+          const bird=p.riding&&p.mount==='peacock';
+          if(!o.offset||o.slot!==i||bird!==o.bird){
+             o.bird=bird;
              o.slot=i;
-             o.offset=new T.Vector3((i%2?-1:1)*(.76+0.68*Math.floor(i%6/2)),0,-.7-Math.floor(i/6))
+             o.offset=(bird?new T.Vector3((i%2?-1:1)*(3.75+2.5*Math.floor(i%4/2)),.48,-2.7-4*Math.floor(i/4)):
+                  new T.Vector3((i%2?-1:1)*(.76+0.68*Math.floor(i%6/2)),0,-.7-Math.floor(i/6)))
                   .applyAxisAngle(new T.Vector3(0,1,0),player.camera.rotation.y)
           }
           dest.add(o.offset)
@@ -484,7 +502,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
        group.rotation.y+=angle*step;
        o.pace=T.MathUtils.lerp(o.pace,d>.04&&!p.air?1:0,step);o.phase+=dt*12*o.pace;
        const laughing=p.laughSince&&!muted.has(key);
-       const ride=p.riding?{time:now/1000,speed:Math.min(1,d*.48),bank:-.3*Math.sin(angle),
+       const ride=p.riding?{mount:p.mount,night,time:now/1000+key*.173,speed:Math.min(1,d*.48),bank:-.3*Math.sin(angle),
           pitch:T.MathUtils.clamp((group.position.y-dest.y)*.26,-.28,.28)}:null;
        actor.pose(o.phase,laughing?0:o.pace,0,p.air,0,0,0,laughing?(now-p.laughSince)/1000:-1,p.stroke,ride);
        if(laughing||p.stroke||d>.009||Math.abs(angle)>.015||o.pace>.04)refresh();

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {levelFor} from './ride.js';
 import {thirdPerson} from './follow.js';
 import {createMotor} from './motor.js';
 import {createAvatar} from './characters.js';
@@ -172,7 +173,7 @@ meter.onclick=performancePanel;
 el('hideMeter').onclick=performancePanel;
 function setLight(active){
  lightMode=active;toggle('fullQuality',!active);toggle('fastMotion',active);
- el('perfNote').textContent=active?'移动时降低分辨率，转向时合并远景。快速飞行时暂停动态水效。':'保持原分辨率，转向时合并远景。快速飞行时暂停动态水效。停下后恢复。';
+ el('perfNote').textContent=active?'移动时降低分辨率，使用轻量孔雀。快速飞行时暂停动态水效。':'保持原分辨率，转向时合并远景。快速飞行时暂停动态水效。停下后恢复。';
  redraw()
 }
 el('fullQuality').onclick=()=>setLight(false);
@@ -232,7 +233,7 @@ function redraw(moving=false){
  drawLive?.applyLocalLook();
  if(visit)player.world.setTrees(trees);
  const kick=visit&&!player.m.riding&&drawLive?.kickPose();
- const follow=visit?player.view(visit,fly,night,player.laughSince,drawLive?.onPitch(),kick):camera;
+ const follow=visit?player.view(visit,fly,night,player.laughSince,drawLive?.onPitch(),kick,mountName,levelFor(lightMode)):camera;
  const lens=photo.active?photo.camera:follow;
  if(photo.active){
     player.root.visible=!photo.hideSelf;
@@ -1193,10 +1194,25 @@ function manualTakeover(){
  if(visit.guide?.cross)contextFor(outside.indoorAt(feet(),visit.core));
  visit.guide=null;visit.gateDemo=false;visit.place='手动步行';walkHud()
 }
+let mountName='broom';
+const broomGraphic=el('broom').querySelector('svg').outerHTML;
+const featherGraphic='<svg width="23" height="23" viewBox="0 0 32 32" aria-hidden="true"><path fill="#55dfa9" d="M9 24C1 16 11 2 24 2Q31 2 29 11C26 23 18 29 9 24Z"/><path fill="#36babc" d="M9 24Q13 13 28 4Q24 21 9 24Z"/><path d="M3 30Q10 22 20 13" stroke="#ffe19b" stroke-width="2.3" stroke-linecap="round"/><ellipse cx="20" cy="12" rx="6" ry="8" transform="rotate(42 20 12)" fill="#ffcf60"/><circle cx="20" cy="12" r="5" fill="#168ec8"/><circle cx="20" cy="12" r="3" fill="#153575"/><circle cx="21" cy="11" r="1" fill="white"/></svg>';
+function mountLabel(){return mountName==='peacock'?'孔雀':'扫帚'}
+function setMount(next){
+ mountName=next;
+ broomUI(!!player?.m.riding)
+}
 function broomUI(on){
  document.body.classList.toggle('riding',on);
  toggle('broom',on);
- el('broom').querySelector('span').textContent=on?'收起':'扫帚';
+ const b=el('broom');
+ if(b.dataset.mount!==mountName){
+    b.dataset.mount=mountName;
+    b.querySelector('svg').outerHTML=mountName==='peacock'?featherGraphic:broomGraphic
+ }
+ b.querySelector('span').textContent=on?'收起':mountLabel();
+ b.title=(on?'收起':'骑上')+mountLabel()+' (F)';
+ b.setAttribute('aria-label',(on?'收起':'骑上')+mountLabel());
  if(mobile)el('touchStick').querySelector('span').textContent=on?'加速':'奔跑'
 }
 function toggleBroom(){
@@ -1254,7 +1270,7 @@ function moveVisitor(velocity,dt){
  if(player.motor.fallen){restart();return}
  if(player.m.air){
     walkPosition(p);
-    el('walkState').textContent=player.m.riding?'扫帚 · '+p[2].toFixed(1)+' m':player.m.vy>0?'起跳':'落下';
+    el('walkState').textContent=player.m.riding?mountLabel()+' · '+p[2].toFixed(1)+' m':player.m.vy>0?'起跳':'落下';
     redraw(true);return
  }
  const link=outside.onGallery(w.core,p);
@@ -1366,6 +1382,7 @@ function tick(now){
  if(visit){
    delta.y=0;
    if(player.m.riding){
+     player.m.clearance=mountName==='peacock'?1.12:.08;
      const power=analog?stick.power:1;
      const boost=analog?T.MathUtils.smoothstep(power,.76,1):Number(shifted());
      delta.normalize().applyAxisAngle(fly.up,fly.rotation.y).multiplyScalar(power*(10+11*boost));
@@ -1907,7 +1924,11 @@ async function start(){
  }
  el('cover').remove()
  if(document.body.dataset.live==='preview'||(document.body.dataset.live==='2'&&/^https?:$/.test(location.protocol))){
-    drawLive=startLive(scene,()=>!!visit,()=>player,scheduleView,halt,canvas,laughter.setCharacter)
+    drawLive=startLive(scene,()=>!!visit,()=>player,scheduleView,tab=>{
+       // Keep the original mid-air pause for chat. Only the wardrobe
+       // needs the mounted pose to keep animating during a costume change.
+       halt();if(tab==='look'&&visit&&player.m.riding)startMoving()
+    },canvas,laughter.setCharacter,setMount)
  }
  if(matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){
     mobile=phoneControls({

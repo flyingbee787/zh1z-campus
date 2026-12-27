@@ -1,5 +1,6 @@
 // Character switching and Niulai model by flyingbee787, zh1z-campus PR #3 (ab022355).
 import * as T from 'three';
+import {sharedMount} from './ride.js';
 import config from './characters.json';
 import {createFrog} from './frog.js';
 import {createNiulai} from './niulai.js';
@@ -17,8 +18,10 @@ export function createCharacter(id,compact=false){
 export function disposeAppearance(root){
  const geometries=new Set(),materials=new Set(),skeletons=new Set();
  root.traverse(node=>{
-    if(node.isMesh||node.isPoints)geometries.add(node.geometry);
-    if(node.material)materials.add(node.material);
+    if(!sharedMount(node)){
+       if(node.isMesh||node.isPoints)geometries.add(node.geometry);
+       if(node.material)materials.add(node.material)
+    }
     if(node.skeleton)skeletons.add(node.skeleton)
  });
  for(const geometry of geometries)geometry.dispose();

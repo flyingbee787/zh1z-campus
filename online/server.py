@@ -85,6 +85,7 @@ class Player:
     football: bool = False
     kicked: float = -1
     character: str = DEFAULT_CHARACTER
+    mount: str = "broom"
 
 
 def encode(*items):
@@ -114,10 +115,13 @@ def roster():
     rows = [[p.uid, p.name, p.color] for p in players.values()]
     characters = {p.uid: p.character for p in players.values() if p.character != DEFAULT_CHARACTER}
     packet = ["list", rows, LIMIT]
-    if outfits or characters:
+    birds = {p.uid: p.mount for p in players.values() if p.mount == "peacock"}
+    if outfits or characters or birds:
         packet.append(outfits)
-    if characters:
+    if characters or birds:
         packet.append(characters)
+    if birds:
+        packet.append(birds)
     emit(encode(*packet))
 
 
@@ -274,7 +278,7 @@ async def handle(ws):
         features = ["football-v1"] if pitch else []
         if conversations:
             features.append("private-v1")
-        emit(encode("self", uid, "pose-v2", "uniform-v1", "outfit-v2", *features, "broom-v1", "characters-v1"), [ws])
+        emit(encode("self", uid, "pose-v2", "uniform-v1", "outfit-v2", *features, "broom-v1", "characters-v1", "mounts-v1"), [ws])
         roster()
         tokens, stamp = 36, time.monotonic()
         p.received = stamp
@@ -300,16 +304,20 @@ async def handle(ws):
                     emit(encode("miss"), [ws])
                     if pitch.nearby(p):
                         emit(pitch.snapshot(), [ws])
-            elif op == "look" and len(args) in (2, 3, 4):
+            elif op == "look" and len(args) in (2, 3, 4, 5):
                 if now - p.edited < .15:
                     emit(encode("slow"), [ws])
                     roster()
                     continue
-                character = args[3] if len(args) == 4 else p.character
+                character = args[3] if len(args) >= 4 else p.character
+                mount = args[4] if len(args) == 5 else p.mount
+                if mount not in ("broom", "peacock"):
+                    raise ValueError()
                 if not isinstance(character, str) or character not in CHARACTERS:
                     raise ValueError()
                 p.name, p.color, p.kit = appearance(*args[:3], me=p)
                 p.character = character
+                p.mount = mount
                 p.edited = now
                 roster()
                 if conversations:

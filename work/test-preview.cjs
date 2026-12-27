@@ -271,14 +271,15 @@ async function testInstant(desktop,phone){
    await phone.tap('#miniBack');
    return unexpected
 }
-function seenAppearance(socket,name,character,kit){
+function seenAppearance(socket,name,character,kit,mount){
  return socket.waitForEvent('framereceived',{timeout:8000,predicate:({payload})=>{
    if(typeof payload!=='string')return false;
-   const [op,rows,,outfits,characters]=JSON.parse(payload);
+   const [op,rows,,outfits,characters,mounts]=JSON.parse(payload);
    if(op!=='list')return false;
    const player=rows.find(row=>row[1]===name);
    return player&&(characters?.[player[0]]??'frog')===character&&
-      (kit===undefined||(outfits?.[player[0]]??0)===kit)
+      (kit===undefined||(outfits?.[player[0]]??0)===kit)&&
+      (mount===undefined||(mounts?.[player[0]]??"broom")===mount)
  }})
 }
 async function main(){
@@ -329,7 +330,9 @@ async function main(){
      await p.waitForSelector('body.riding',{state:'attached'});
      assert(await p.isHidden('#laugh'));
      if(mobile)assert(await p.isVisible('#touchAltitude button:first-child'));
-     await p.waitForFunction(()=>document.querySelector('#walkState').textContent.includes('扫帚'));
+     await p.waitForFunction(()=>document.querySelector('#walkState').textContent.includes('孔雀'));
+     assert.equal(await p.getAttribute('#broom','data-mount'),'peacock');
+     await p.waitForFunction(()=>document.getElementById('rideKeys').dataset.status==='');
      await p.locator('#broom').click();
      await p.waitForFunction(()=>!document.body.classList.contains('riding'));
      assert(await p.isVisible('#laugh'));
@@ -356,10 +359,15 @@ async function main(){
    assert.deepEqual(await desktop.locator('#characterChoices button').evaluateAll(bs=>bs.map(b=>b.dataset.character)),['frog','niulai']);
    assert.equal(await desktop.textContent('#dyes [aria-pressed=true]'),'薄荷青');
    assert.equal(await desktop.getAttribute('#kits button[value="8"]','aria-pressed'),'true');
+   for(const mount of ['broom','peacock']){
+     const choice=desktop.locator('#mountChoices [data-mount='+mount+']');
+     await Promise.all([seenAppearance(sockets.get(phone),desktopName,'frog',8,mount),choice.click()]);
+     assert.equal(await choice.getAttribute('aria-pressed'),'true')
+   }
    const niulai=desktop.getByRole('button',{name:'牛来',exact:true});
    const trackUniform=desktop.locator('#kits button[value="9"]');
    assert.equal(await desktop.getByRole('button',{name:'奶蛙',exact:true}).getAttribute('aria-pressed'),'true');
-   await Promise.all([seenAppearance(sockets.get(phone),desktopName,'niulai',8),niulai.click()]);
+   await Promise.all([seenAppearance(sockets.get(phone),desktopName,'niulai',8,'broom'),niulai.click()]);
    assert.equal(await niulai.getAttribute('aria-pressed'),'true');
    await Promise.all([
      seenAppearance(sockets.get(phone),desktopName,'niulai',9),

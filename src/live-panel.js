@@ -43,15 +43,15 @@ export function panel(){
  #campusLive input{flex:1;user-select:text}
  #campusLive label{font-weight:600;display:block;margin:12px 0 7px}
  #campusLive .hint{font-size:12px;color:#527077;margin:7px 0}
- #campusLive #characterChoices{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
- #campusLive #characterChoices button{display:flex;align-items:center;justify-content:center;gap:4px;padding:7px 2px;border:1px solid #dae8e6;white-space:nowrap}
- #campusLive #characterChoices span{font-size:18px;line-height:1}
- #campusLive #characterChoices [aria-pressed=true]:after{content:"✓";color:#00745f}
+ #campusLive :is(#characterChoices,#mountChoices){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+ #campusLive :is(#characterChoices,#mountChoices) button{display:flex;align-items:center;justify-content:center;gap:4px;padding:7px 2px;border:1px solid #dae8e6;white-space:nowrap}
+ #campusLive :is(#characterChoices,#mountChoices) span{font-size:18px;line-height:1}
+ #campusLive :is(#characterChoices,#mountChoices) [aria-pressed=true]:after{content:"✓";color:#00745f}
  #campusLive #dyes{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
  #campusLive #kits{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
  #campusLive :is(#dyes,#kits) button{display:grid;justify-items:center;gap:4px;border:1px solid #dae8e6;font-size:12px;padding:7px 2px}
  #campusLive #dyes i{width:25px;height:25px}
- #campusLive :is(#characterChoices,#dyes,#kits) [aria-pressed=true]{background:#e0f5ef;border-color:#008471;color:#00574f;font-weight:bold}
+ #campusLive :is(#characterChoices,#mountChoices,#dyes,#kits) [aria-pressed=true]{background:#e0f5ef;border-color:#008471;color:#00574f;font-weight:bold}
  #campusLive #dyes [aria-pressed=true] i:after{content:"✓";font-size:17px;color:#143944}
  #campusLive #kits button{display:flex;align-items:center;justify-content:center;gap:3px;min-height:38px;white-space:nowrap}
  #campusLive #kits i{width:19px;height:19px}
@@ -93,6 +93,9 @@ export function panel(){
  <div class="hint" id="nickHelp" role="status">可用中文、字母、数字和下划线，最多 14 个字</div>
  <div id="wardrobe">
  <label id="characterLabel">角色</label><div id="characterChoices" role="group" aria-labelledby="characterLabel"></div>
+ <label id="mountLabel">飞行坐骑</label><div id="mountChoices" role="group" aria-labelledby="mountLabel">
+ <button type="button" data-mount="peacock"><span aria-hidden="true">🦚</span>孔雀</button>
+ <button type="button" data-mount="broom"><span aria-hidden="true">🧹</span>扫帚</button></div>
  <label id="dyeLabel">颜色</label><div id="dyes" role="group" aria-labelledby="dyeLabel"></div>
  <label id="kitLabel">校服</label><div id="kits" role="group" aria-labelledby="kitLabel"></div>
  </div>

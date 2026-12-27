@@ -25,7 +25,7 @@ export function thirdPerson(scene,{world,actor,motor}){
     motor.reset();
     root.visible=shadow.visible=false;phase=pace=arm=0
  }
- function view(visit,focus,night,laughSince=null,onPitch=false,kick=null){
+ function view(visit,focus,night,laughSince=null,onPitch=false,kick=null,mount="broom",level="low"){
     const now=performance.now(),dt=clamp((now-time)/1000,.001,.125);time=now;
     const laughing=laughSince!==null;
     p.copy(motor.position);
@@ -56,7 +56,7 @@ export function thirdPerson(scene,{world,actor,motor}){
     shadow.position.set(p.x,floor+.028,p.z);
     shadow.visible=p.y-floor<4;
     shadow.material.uniforms.alpha.value=.55/(1+Math.max(0,p.y-floor));
-    const ride=m.riding?{speed:clamp(speed/21,0,1),time:now/1000,bank,pitch:-m.vy*.029}:null;
+    const ride=m.riding?{mount,level,night,speed:clamp(speed/21,0,1),time:now/1000,bank,pitch:-m.vy*.029}:null;
     actor.pose(phase,laughing?0:pace,clamp((speed-3)/4,0,1),m.air,m.vy,m.landing/motor.config.landingTime,0,
        laughing?(now-laughSince)/1000:-1,kick,ride);
     last.copy(p);
@@ -88,7 +88,8 @@ export function thirdPerson(scene,{world,actor,motor}){
     const eyeY=clamp(headroom,1,1.56);
     origin.copy(base);
     origin.y+=Math.min(eyeY,.905+.25*indoorMix);
-    const desired=zoom*(ride?1.39:1)*(aspect<.9?1.16:1)*(1-.29*indoorMix);
+    const bird=ride?.mount==='peacock';
+    const desired=zoom*(bird?2.11:ride?1.39:1)*(aspect<.9?(bird?1.31:1.16):1)*(1-.29*indoorMix);
     let span=first?0:desired;
     if(!first){
        // A ray at the centre and one at each corner of the near plane. Stop
@@ -139,8 +140,10 @@ export function thirdPerson(scene,{world,actor,motor}){
     if(spawn)closeView=reach<1;
     if(reach<.8)closeView=true;
     else if(reach>1.04)closeView=false;
-    root.visible=!closeView;
-    shadow.visible=shadow.visible&&!closeView;
+    // When a wall pushes the camera into the train, hide the mount and
+    // rider as in first person. Do not let a feather fill the screen.
+    root.visible=!closeView&&!(bird&&reach<2.8);
+    shadow.visible=shadow.visible&&root.visible;
     const targetFov=first?eyeFov:58+(ride?ride.speed*10:0)+near*18+indoorMix*6*(1-near);
     const fovRate=ride&&!first&&!near?18:13;
     const fov=spawn||changed?targetFov:T.MathUtils.lerp(camera.fov,targetFov,1-Math.exp(-dt*fovRate));

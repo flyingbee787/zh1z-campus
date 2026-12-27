@@ -1,13 +1,14 @@
 import * as T from 'three';
 import {characterOptions,createCharacter,disposeAppearance} from './characters.js';
+import {distantBirds} from './ride.js';
 import {colors,kits} from './live-panel.js';
 
 // Bake each compact character at rest, once per uniform. Preserve its UVs,
 // silhouette, face and vertex colours. Instance attributes drive dye and gait.
-function batch(character,kit,capacity,riding){
+function batch(character,kit,capacity,mount){
  const actor=createCharacter(character,true);
  actor.tint(colors[0][1],kits.get(kit)[1]);
- if(riding)actor.pose(0,0,0,true,0,0,0,-1,null,{time:0,speed:.6});
+ if(mount)actor.pose(0,0,0,true,0,0,0,-1,null,{time:0,speed:.6,bake:true,mount});
  actor.root.updateMatrixWorld(true);
  const positions=[],indices=[],rgb=[],uv=[],weights=[];
  const vec=new T.Vector3(),tint=new T.Color();
@@ -57,10 +58,12 @@ function batch(character,kit,capacity,riding){
 }
 
 export function pitchCrowd(scene){
+ const birds=distantBirds(scene);
  const groups=new Map(),dummy=new T.Object3D(),palette=colors.map(([,hex])=>new T.Color(hex));
  const mobile=document.body.classList.contains('touchMode');
  let timing=0,frames=0,detailed=mobile?4:8,limit=mobile?32:64;
  function start(dt){
+    birds.start();
     if(dt>0&&dt<.1){
        timing+=dt;frames++;
        if(frames>=35){
@@ -73,10 +76,11 @@ export function pitchCrowd(scene){
     for(const mesh of groups.values())mesh.count=0;
  }
  function add(p,night){
-    const key=p.character+'/'+p.kit+(p.riding?'/broom':'');
+    const mount=p.riding?(p.mount==='peacock'&&birds.add(p,night)?'peacock':'broom'):'';
+    const key=p.character+'/'+p.kit+'/'+mount;
     let mesh=groups.get(key);
     if(!mesh){
-       mesh=batch(p.character,p.kit,72,p.riding);groups.set(key,mesh);scene.add(mesh)
+       mesh=batch(p.character,p.kit,72,mount);groups.set(key,mesh);scene.add(mesh)
     }
     const index=mesh.count++,c=palette[p.color];
     dummy.position.copy(p.smooth);dummy.rotation.y=p.facing;
@@ -85,11 +89,12 @@ export function pitchCrowd(scene){
     mesh.material.emissive.setScalar(night?.29:.15)
  }
  function finish(){
+    birds.finish();
     for(const mesh of groups.values()){
        mesh.visible=mesh.count>0;
        if(mesh.visible){mesh.instanceMatrix.needsUpdate=true;mesh.geometry.attributes.look.needsUpdate=true}
     }
  }
- function hide(){for(const mesh of groups.values())mesh.visible=false}
+ function hide(){birds.hide();for(const mesh of groups.values())mesh.visible=false}
  return {start,add,finish,hide,get detailed(){return detailed},get limit(){return limit}}
 }

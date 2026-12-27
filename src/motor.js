@@ -65,7 +65,9 @@ export function createMotor(world,config){
        const dy=m.vy*h;
        let top=100;
        if(dy>0)top=Math.min(top,world.ceiling(next,p.y+c.height-c.ceilingProbeInset,dy+c.ceilingProbeInset+.1)-c.height);
-       const low=Math.max(ground+.08,world.killY+2);
+       // A descending bird needs room for the downstroke. Never force
+       // the player up through a low ceiling when switching mounts.
+       const low=Math.max(ground+.08,Math.min(p.y,ground+(m.clearance??.08)),world.killY+2);
        next.y=Math.max(low,Math.min(p.y+dy,Math.max(p.y,top)));
        if((dy>0&&next.y>=top)||(dy<0&&next.y<=low))m.vy=0;
        Object.assign(p,next)
