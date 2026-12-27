@@ -315,6 +315,12 @@ export function campusWater(renderer,scene,coarse){
     finally{debug.onShaderError=old}
  }
 
+ renderer.domElement.addEventListener('webglcontextlost',()=>{
+    // Dispose while the previous GL state still owns the target listeners.
+    cached=previous=null;
+    uniforms.waterReflection.value=uniforms.waterPreviousReflection.value=null;
+    for(const c of captures){c.target?.dispose();c.target=null}
+ });
  renderer.domElement.addEventListener('webglcontextrestored',()=>{
     for(const entry of entries){
        entry.query=null;

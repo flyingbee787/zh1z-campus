@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {screenQuality} from './quality.js';
+import {graphicsRecovery} from './graphics-recovery.js';
 import {levelFor} from './ride.js';
 import {thirdPerson} from './follow.js';
 import {createMotor} from './motor.js';
@@ -42,7 +44,7 @@ function failed(message){
 let webgl;
 try{webgl=new T.WebGLRenderer({antialias:true,alpha:false})}
 catch(e){failed('浏览器无法启动 WebGL 2。请开启硬件加速，或换用支持 WebGL 2 的浏览器。');throw e}
-const pixelRatio=Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.65);webgl.setPixelRatio(pixelRatio);
+const quality=screenQuality(webgl,()=>redraw());
 webgl.setClearColor(0xd2dade);el('stage').append(webgl.domElement);
 webgl.shadowMap.enabled=true;webgl.shadowMap.type=T.PCFSoftShadowMap;webgl.shadowMap.autoUpdate=false;
 const sun=new T.DirectionalLight(0xfff6e7,2.22);
@@ -101,13 +103,52 @@ for(let step=1;step<=5;step++){
    }
 }
 // Draw on demand. Multiple orbit/pointer events in the same refresh only need one pass.
-let pendingMove=false,pending=0,settle=0,reduced=false,lightMode=false,inLayout=false,waterTimer=0,pendingWater=false;
+let pendingMove=false,pending=0,inLayout=false,waterTimer=0,pendingWater=false;
 const waterMode=el('waterMode'),waterKey='zhyz.water.v1';
 waterMode.value=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)?'waves':'full';
 try{
  const saved=localStorage.getItem(waterKey);
  if(['full','waves','off'].includes(saved))waterMode.value=saved
 }catch{}
+const recoveryURL=new URL(location.href);
+if(recoveryURL.searchParams.has('recoverWater')){
+ const safe=recoveryURL.searchParams.get('recoverWater');
+ if(safe==='waves'||safe==='off')waterMode.value=safe;
+ recoveryURL.searchParams.delete('recoverWater');
+ history.replaceState(history.state,'',recoveryURL)
+}
+const graphics=graphicsRecovery(webgl,{
+ water:waterMode,
+ pause(){
+    halt();photo.pause();quality.pause();cancelWaterFrame();
+    // Release the old renderer’s event listeners for objects that can be
+    // resized, replaced or removed after recovery. Keep their CPU data.
+    const owned=new Set();
+    scene.traverse(o=>{
+       if(o.geometry)owned.add(o.geometry);
+       if(o.isInstancedMesh)owned.add(o);
+       if(o.skeleton?.boneTexture)owned.add(o.skeleton.boneTexture);
+       if(o.isReflector)owned.add(o.getRenderTarget());
+       if(o.material)for(const m of [o.material].flat()){
+          if(m.map&&!m.map.isRenderTargetTexture)owned.add(m.map);
+          owned.add(m)
+       }
+    });
+    if(sun.shadow.map)owned.add(sun.shadow.map);
+    for(const item of owned)item.dispose();
+    cancelAnimationFrame(pending);pending=0;
+    clearTimeout(turnTimer);clearTimeout(flightTimer);
+    turnUntil=turnTime=flightUntil=flightTime=0;
+    turnRate=0;turnSwift=false
+ },
+ resume(){
+    quality.resize();
+    if(!visibleSet||inLayout)return;
+    if(photo.active)photo.layout();
+    redraw();
+    if(visit&&(visit.guide||player.settling())&&el('liveCard')?.hidden!==false)startMoving()
+ }
+});
 waterMode.onchange=()=>{
  try{localStorage.setItem(waterKey,waterMode.value)}catch{}
  waterMode.blur();redraw()
@@ -115,7 +156,7 @@ waterMode.onchange=()=>{
 const measure=el('perfPanel'),meter=el('meter'),fps=el('fps');
 let lastDraw=0,windowStart=0,frames=0,recent=0,reportTime=0,sleepTimer=0;
 function scheduleView(moving=true,forWater=false){
- if(inLayout)return;
+ if(inLayout||graphics.paused)return;
  if(pending){if(moving)pendingMove=true;if(!forWater)pendingWater=false;return}
  pendingMove=moving;pendingWater=forWater;
  pending=requestAnimationFrame(()=>{
@@ -171,21 +212,11 @@ function performancePanel(){
 }
 meter.onclick=performancePanel;
 el('hideMeter').onclick=performancePanel;
-function setLight(active){
- lightMode=active;toggle('fullQuality',!active);toggle('fastMotion',active);
- el('perfNote').textContent=active?'移动时降低分辨率，使用轻量孔雀。快速飞行时暂停动态水效。':'保持原分辨率，转向时合并远景。快速飞行时暂停动态水效。停下后恢复。';
- redraw()
-}
-el('fullQuality').onclick=()=>setLight(false);
-el('fastMotion').onclick=()=>setLight(true);
-function motionSettings(moving){
- const want=lightMode&&moving&&!section;
- if(want!==reduced){
-   reduced=want;
-   webgl.setPixelRatio(pixelRatio*(want?.8:1));
- }
- if(settle)clearTimeout(settle);
- settle=want?setTimeout(()=>redraw(),210):0
+const lastView=new T.Matrix4(),lastProjection=new T.Matrix4();
+function sampleQuality(lens,moving){
+ const changed=!lens.matrixWorld.equals(lastView)||!lens.projectionMatrix.equals(lastProjection);
+ lastView.copy(lens.matrixWorld);lastProjection.copy(lens.projectionMatrix);
+ quality.sample(changed&&moving&&!section&&!photo.active&&!document.hidden)
 }
 // Use actual translation, not redraw frequency: hovering, turning in place and
 // photo mode should keep the selected water quality. Free flight is on demand,
@@ -224,16 +255,15 @@ function noteTurn(radians){
  turnTimer=setTimeout(()=>scheduleView(false),205)
 }
 function redraw(moving=false){
- if(!visibleSet||inLayout)return;
+ if(!visibleSet||inLayout||graphics.paused)return;
  cancelWaterFrame();
  if(pending){cancelAnimationFrame(pending);pending=0}
- motionSettings(moving&&!photo.active);
  illuminate?.(night,section);
  sky.visible=camera===fly;scene.fog=sky.visible?mist:null;
  drawLive?.applyLocalLook();
  if(visit)player.world.setTrees(trees);
  const kick=visit&&!player.m.riding&&drawLive?.kickPose();
- const follow=visit?player.view(visit,fly,night,player.laughSince,drawLive?.onPitch(),kick,mountName,levelFor(lightMode)):camera;
+ const follow=visit?player.view(visit,fly,night,player.laughSince,drawLive?.onPitch(),kick,mountName,levelFor(quality.light)):camera;
  const lens=photo.active?photo.camera:follow;
  if(photo.active){
     player.root.visible=!photo.hideSelf;
@@ -249,11 +279,12 @@ function redraw(moving=false){
     if(player.cameraMoving||player.laughSince!=null||kick)scheduleView()
  }
  lens.updateMatrixWorld();
+ sampleQuality(lens,moving);
  drawLive?.(night,photo.active?photo:null);
  sky.position.copy(lens.position);
  const transit=passingBy();
  const turning=camera===fly&&!photo.active&&!section&&!picked&&colored&&performance.now()<turnUntil
- const hopping=visibleSet(lens,section,reduced,visit?player.root:null,{
+ const hopping=visibleSet(lens,section,quality.reduced&&moving&&!photo.active,visit?player.root:null,{
     turning,swift:turning&&turnSwift,transit,enabled:!transit&&waterMode.value!=='off'&&colored&&!section&&!document.hidden,
     reflect:waterMode.value==='full',night,trees,winter:false,shoot:photo.shooting,
     campus:model,sky,floor
@@ -531,7 +562,7 @@ el('back').onclick=()=>{restoreCampus();frame(0)};
 wingPicker.onchange=()=>{chosenWing=wingPicker.value;wingPicker.blur();sliceFloor()};
 levelPicker.onchange=()=>{chosenLevel=Number(levelPicker.value);levelPicker.blur();sliceFloor()};
 function size(){
- webgl.setSize(innerWidth,innerHeight);fly.aspect=innerWidth/innerHeight;fly.updateProjectionMatrix();
+ if(!graphics.paused)quality.resize();fly.aspect=innerWidth/innerHeight;fly.updateProjectionMatrix();
  if(photo.active)photo.layout();
  if(section)sliceFloor();else if(camera===fly)redraw();else frame(idx)
 }
@@ -717,35 +748,46 @@ el('openNav').onclick=()=>showNav(tour.hidden);
 el('hideNav').onclick=()=>showNav(false);
 const map=el('tourMap'),pen=map.getContext('2d');
 const mx=x=>(x+209)*.565,my=y=>(372-y)*.565;
-let mapTime=0;
+// Static base cache adapted from YZDame, zh1z-campus PR #6.
+let mapTime=0,mapBase=null;
+function strokeOn(ctx,pts,color,width,fill=false){
+ if(!pts?.length)return;
+ ctx.beginPath();for(const q of pts)ctx.lineTo(mx(q[0]),my(q[1]));
+ if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+ ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin='round';ctx.stroke()
+}
+function ensureMapBase(){
+ if(mapBase)return mapBase;
+ mapBase=document.createElement('canvas');
+ mapBase.width=480;mapBase.height=800;
+ const ctx=mapBase.getContext('2d');
+ ctx.setTransform(2,0,0,2,0,0);
+ strokeOn(ctx,border,'#9ab8a6',1,'#d5e4d5');
+ for(const trail of campusPlan.roads)strokeOn(ctx,trail,'#ffffff',3.5);
+ for(const p of campusPlan.walls)strokeOn(ctx,p,'#91a49e',.5,'#f8f8f2');
+ ctx.fillStyle='#cb9884';ctx.beginPath();ctx.roundRect(mx(0),my(-111),52,100,26);ctx.fill();
+ ctx.fillStyle='#9cbea0';ctx.beginPath();ctx.roundRect(mx(9),my(-120),42,90,21);ctx.fill();
+ ctx.fillStyle='#435f5b';ctx.font='bold 9px Microsoft YaHei UI';ctx.textAlign='center';
+ for(const [name,x,y] of [['体育馆',-118,320],['厚德楼①',-150,174],['厚德楼②',-72,234],['生活区',-114,69],['教学区',-91,-97],['田径场',46,-196],['南门',-91,-289]]){
+    const caption=campusName(name),i=caption.indexOf('（');
+    if(i<0)ctx.fillText(caption,mx(x),my(y));
+    else{
+       ctx.fillText(caption.slice(0,i),mx(x),my(y)-5);
+       ctx.fillText(caption.slice(i),mx(x),my(y)+6)
+    }
+ }
+ return mapBase
+}
 function drawMap(force=false){
  if(!visit||tour.hidden||(!force&&performance.now()-mapTime<95))return;
  mapTime=performance.now();
- pen.setTransform(2,0,0,2,0,0);pen.clearRect(0,0,240,400);
- const stroke=(pts,color,width,fill=false)=>{
-   if(!pts?.length)return;
-   pen.beginPath();for(const q of pts)pen.lineTo(mx(q[0]),my(q[1]));
-   if(fill){pen.closePath();pen.fillStyle=fill;pen.fill()}
-   pen.strokeStyle=color;pen.lineWidth=width;pen.lineJoin='round';pen.stroke()
- };
- stroke(border,'#9ab8a6',1,'#d5e4d5');
- for(const trail of campusPlan.roads)stroke(trail,'#ffffff',3.5);
- for(const p of campusPlan.walls)stroke(p,'#91a49e',.5,'#f8f8f2');
- pen.fillStyle='#cb9884';pen.beginPath();pen.roundRect(mx(0),my(-111),52,100,26);pen.fill();
- pen.fillStyle='#9cbea0';pen.beginPath();pen.roundRect(mx(9),my(-120),42,90,21);pen.fill();
- pen.fillStyle='#435f5b';pen.font='bold 9px Microsoft YaHei UI';pen.textAlign='center';
- for(const [name,x,y] of [['体育馆',-118,320],['厚德楼①',-150,174],['厚德楼②',-72,234],['生活区',-114,69],['教学区',-91,-97],['田径场',46,-196],['南门',-91,-289]]){
-    const caption=campusName(name),i=caption.indexOf('（');
-    if(i<0)pen.fillText(caption,mx(x),my(y));
-    else{
-       pen.fillText(caption.slice(0,i),mx(x),my(y)-5);
-       pen.fillText(caption.slice(i),mx(x),my(y)+6)
-    }
- };
+ pen.setTransform(1,0,0,1,0,0);pen.clearRect(0,0,480,800);
+ pen.drawImage(ensureMapBase(),0,0);
+ pen.setTransform(2,0,0,2,0,0);
  const target=stops.get(dest.value);
  const marker=markerFor(dest.value,target);
  if(marker){pen.fillStyle='#c5472c';pen.beginPath();pen.arc(mx(marker[0]),my(marker[1]),4.25,0,Math.PI*2);pen.fill()}
- if(visit.guide)stroke(visit.guide.points,'#017565',1.93);
+ if(visit.guide)strokeOn(pen,visit.guide.points,'#017565',1.93);
  const [x,y]=feet();pen.save();pen.translate(mx(x),my(y));pen.rotate(-fly.rotation.y);
  pen.beginPath();pen.moveTo(0,-8);pen.lineTo(6,6);pen.lineTo(0,3);pen.lineTo(-6,6);pen.closePath();
  pen.fillStyle='#0e4f9f';pen.fill();pen.lineWidth=1.35;pen.strokeStyle='#fff';pen.stroke();pen.restore()
@@ -1412,13 +1454,16 @@ function tick(now){
  }
  if(analog||stick?.y||movement.some(k=>held.has(k))||pad.size)raf=requestAnimationFrame(tick)
 }
-function startMoving(){if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}}
+function startMoving(){if(!graphics.paused&&!raf){last=performance.now();raf=requestAnimationFrame(tick)}}
 el('fly').onclick=()=>setFlying(camera!==fly);
 window.addEventListener('blur',halt);
 window.addEventListener('focus',()=>{if(visit&&(visit.guide||player.settling()))startMoving()});
 document.addEventListener('visibilitychange',()=>{
- halt();cancelWaterFrame();
- if(!document.hidden)scheduleView(false);
+ halt();cancelWaterFrame();quality.pause();
+ if(!document.hidden){
+    quality.resize();scheduleView(false);
+    if(visit&&(visit.guide||player.settling())&&el('liveCard')?.hidden!==false)startMoving()
+ }
 });
 window.addEventListener('keydown',e=>{
  if(!model||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable]')||e.isComposing)return;
@@ -1524,6 +1569,7 @@ async function start(){
  announce('正在构建场景…',88);await nextPaint();
  const {scene:s}=await new GLTFLoader().parseAsync(buf,'');
  model=s;announce('正在准备漫游…',96);await nextPaint();
+ await graphics.wait();
  visibleSet=optimize(s,webgl,shades,forest,scene);
  illuminate=nightScene({renderer:webgl,scene,daySky:sky,sun,hemi,mist,shades,floor});
  scene.add(s);webgl.shadowMap.needsUpdate=true;inLayout=true;size();
@@ -1922,7 +1968,7 @@ async function start(){
  if(inLayout){inLayout=false;redraw();
     if(visit&&(location.hash==='#frog'||(!location.hash&&document.body.dataset.start==='frog'))){turnCamera();fly.rotation.y+=.42;redraw()}
  }
- el('cover').remove()
+ clearTimeout(slowTimer);el('cover').remove()
  if(document.body.dataset.live==='preview'||(document.body.dataset.live==='2'&&/^https?:$/.test(location.protocol))){
     drawLive=startLive(scene,()=>!!visit,()=>player,scheduleView,tab=>{
        // Keep the original mid-air pause for chat. Only the wardrobe
@@ -1951,4 +1997,7 @@ async function start(){
     if(visit){showNav(false);walkHud()}
  }
 }
-start().catch(e=>{console.error(e);failed('模型未能载入。请检查网络，或从浏览器菜单刷新页面。')});
+const slowTimer=setTimeout(()=>{
+ if(cover.isConnected&&el('retry').textContent!=='继续下载')el('loadHelp').hidden=false
+},12000);
+start().catch(e=>{clearTimeout(slowTimer);el('loadHelp').hidden=true;console.error(e);failed('模型未能载入。请检查网络，或从浏览器菜单刷新页面。')});

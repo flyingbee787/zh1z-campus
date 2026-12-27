@@ -40,7 +40,7 @@ export function mirrorWarmup(renderer,scene,water){
    if(ticket)for(const m of ticket.materials)m.dispose()
    ticket=null
  }
- renderer.domElement.addEventListener('webglcontextrestored',reset)
+ renderer.domElement.addEventListener('webglcontextlost',reset)
  return (state,camera)=>{
     if(state.shoot||!gl.getExtension('KHR_parallel_shader_compile'))return true
     if(ticket&&(ticket.night!==state.night||ticket.winter!==state.winter)){

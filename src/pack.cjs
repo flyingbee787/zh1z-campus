@@ -40,7 +40,7 @@ const license=read('../work/node_modules/three/LICENSE')+'\n'+read('../work/node
 const script=Buffer.from(js+'\n/* '+license+' */\n');
 const sceneFile='campus-'+hash(model)+'.glb',appFile='tour-'+hash(script)+'.js';
 const page=html.replace('<script id="asset" type="application/octet-stream">__DATA__</script>','')
-     .replace('</style>',()=>read('football.css')+'\n</style>')
+     .replace('</style>',()=>read('football.css')+'\n'+read('quality.css')+'\n</style>')
      .replace('<body>','<body data-start="frog" data-live="2" data-sport="local">')
      .replace('id="whole">全校步行','id="whole">奶娃漫游')
      .replace('<div id="cover">','<div id="cover" data-model="/'+sceneFile+'" data-bytes="'+model.length+'" data-crc="'+packed.readUInt32LE(packed.length-8)+'">')

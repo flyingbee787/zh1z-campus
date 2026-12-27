@@ -326,7 +326,20 @@ async function main(){
      await p.goto(base+(mobile?'campus/':''),{timeout:60000});
      await p.waitForSelector('#cover',{state:'detached',timeout:90000});
      await p.waitForFunction(()=>parseInt(document.getElementById('liveCount').textContent)>0);
-     if(mobile)await p.tap('#broom');else await p.keyboard.press('f');
+     assert.equal(await p.inputValue('#qualityMode'),'auto');
+     if(mobile){
+       await p.tap('#touchMore');
+       await p.selectOption('#touchMenu #qualityMode','fast');
+       assert.equal(await p.getAttribute('#fastMotion','aria-pressed'),'true');
+       await p.tap('#broom')
+     }else{
+       await p.keyboard.press('p');
+       await p.click('#lowQuality');
+       assert.equal(await p.inputValue('#qualityMode'),'low');
+       await p.click('#autoQuality');
+       await p.click('#hideMeter');
+       await p.keyboard.press('f')
+     }
      await p.waitForSelector('body.riding',{state:'attached'});
      assert(await p.isHidden('#laugh'));
      if(mobile)assert(await p.isVisible('#touchAltitude button:first-child'));

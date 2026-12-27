@@ -92,9 +92,26 @@ export async function loadPublicMap(dataset,announce){
     }
  }
  announce('正在载入校园…',0);
- const response=await fetch(url);
- if(!response.ok)throw Error('Model HTTP '+response.status);
- const buffer=await unpack(response.body,size,announce,'正在载入校园');
+ // Retry temporary transport failures, but wait for a manual reload if
+ // a local file is missing or invalid.
+ let buffer;
+ for(let attempt=0;attempt<4;attempt++){
+    try{
+       const response=await fetch(url);
+       if(!response.ok){
+          const error=Error('Model HTTP '+response.status);
+          error.status=response.status;
+          throw error
+       }
+       buffer=await unpack(response.body,size,announce,'正在载入校园');
+       break
+    }catch(error){
+       const permanent=error.status>=400&&error.status<500&&![408,429].includes(error.status);
+       if(permanent||error.message==='Invalid GLB'||attempt===3||navigator.onLine===false)throw error;
+       announce('下载中断，正在重试（'+(attempt+1)+'/3）',0);
+       await new Promise(resolve=>setTimeout(resolve,500*2**attempt))
+    }
+ }
  // Fetch transparently decodes gzip. Recompress locally without a second
  // request and never wait for the write before rendering the scene.
  if(writable)save(url,buffer,crc).catch(()=>{});
