@@ -78,6 +78,12 @@ export function graph(c){
     const z=c.z+i*c.step,h=c.step;
     const root=c.broad?[...c.roots[i],z]:pt(shaft,0,1.34,z);
     nodes.push(root);targets[i]=root;
+    const tower=layout.towers?.[c.k];
+    if(tower?.levels[i]&&tower.shaft===c.desc){
+       let node=root;
+       for(const [x,y] of tower.levels[i].way)node=follow(node,[x,y,z]);
+       targets[i+'towerRoom']=node
+    }
     if(c.restBay){
        let approach=root;
        for(const [x,y] of c.approach||[])approach=follow(approach,[x,y,z]);
@@ -105,7 +111,7 @@ export function graph(c){
     if(c.facility){
        if(c.entry&&!i)targets['0gate']=[...c.entry,z];
        if(floorGrid(c,i))for(const [k,[p]] of Object.entries(c.destinations?.[i]||c.spots))targets[i+k]=[...p,c.theater?theaterHeight(c,i,...p):z]
-    }else if(c.landingOnly!==i+1){
+    }else if(c.landingOnly!==i+1&&i<washes[c.wc].n){
        for(const [x,y] of shaft.wash)p=follow(p,[x,y,z]);
        targets[i+'wash']=p;
        const w=washes[c.wc];
@@ -114,6 +120,11 @@ export function graph(c){
           const corner=follow(p,pt(w,u,-.76,z));
           targets[i+key]=follow(corner,pt(w,u,-1.89,z))
        }
+    }
+    // Keep the inside bend on the shortened corridor above the last washroom.
+    if(c.primary&&i>=washes[c.wc].n){
+       const west=cores.find(t=>t.k===c.k&&t.westLimits);
+       if(west&&i<west.n)follow(follow(root,[...c.wash[0],z]),pt(west,0,1.34,z))
     }
     if(c.k===29&&i===4){
       const rear=cores.find(t=>t.k===29&&t.desc==='体育馆侧');
@@ -525,6 +536,7 @@ export function makeSurface(c){
  const halls=aisles.filter(r=>r[0]===k).map(([,x,y,a,width,walk])=>({x,y,a,width,walk}));
  const bays=rooms.filter(r=>r.block===k).map(r=>({...r,...pc(r)}));
  const joins=[],tracks=lanes[k]||[];
+ const west=cs.find(s=>s.westLimits);
  const upper=cs.find(s=>s.start);
  for(const [j,chain] of tracks.entries()){
     // Ground, second-floor gallery and third-floor podium span both wings.
@@ -539,6 +551,10 @@ export function makeSurface(c){
  return function surface(x,y,prev){
     let z=c.z+clamp(Math.round((prev-c.z)/c.step),0,c.n-1)*c.step;
     const level=Math.abs(z-prev)<.25;
+    const tower=layout.towers?.[k];
+    if(tower&&level&&Math.abs(x-tower.x)<3.91&&y>=-229.6&&y<=-217)return z;
+    const limit=west?.westLimits[Math.round((z-c.z)/c.step)];
+    if(level&&limit!=null&&local(west,x,y)[0]<limit)return null;
     if(c.facility){
         if(c.facility==='gym')return gymHeight(c,x,y,prev);
         if(c.broad){
@@ -589,7 +605,7 @@ export function makeSurface(c){
        if(Math.abs(u)<.267&&v>-t.lip-t.run-.26)return null;
        const ratio=clamp((-v-t.lip)/t.run,0,1);
        const line=c.z+c.step*((t.rounded?u>0:u<0)?ratio/2:1-ratio/2);
-       const base=clamp(Math.round((prev-line)/c.step),t.start||0,c.n-2);
+       const base=clamp(Math.round((prev-line)/c.step),t.start||0,t.n-2);
        const h=line+c.step*base;
        return Math.abs(prev-h)<.25?h:null
     }

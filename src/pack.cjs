@@ -15,16 +15,20 @@ const voice=fs.existsSync(voiceFile)?fs.readFileSync(voiceFile,'base64'):'';
 const crypto=require('node:crypto');
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const hash=b=>sha(b).slice(0,16);
-const birdFiles={},birdData=new Map();
+const birdFiles={},animalData=new Map();
 for(const level of ['mid','low']){
  const raw=fs.readFileSync(path.join(__dirname,'../assets/peacock/peacock_'+level+'.glb'));
  const name='campus-'+hash(raw)+'.glb';
- birdFiles[level]='/'+name;birdData.set(name,raw)
+ birdFiles[level]='/'+name;animalData.set(name,raw)
 }
+const tabby=fs.readFileSync(path.join(__dirname,'../assets/tabby/tabby.glb'));
+const tabbyFile='campus-'+hash(tabby)+'.glb';
+const cats={routes:JSON.parse(read('../assets/tabby/cat_routes.json')),url:'/'+tabbyFile};
+animalData.set(tabbyFile,tabby);
 const js=esbuild.buildSync({
  entryPoints:[path.join(__dirname,'viewer.js')],nodePaths:[path.join(__dirname,'../work/node_modules')],
  bundle:true,minify:true,write:false,charset:'utf8',legalComments:'inline',
- define:{campusBirdFiles:JSON.stringify(birdFiles),niulaiVoice:JSON.stringify(voice),campusPlan:JSON.stringify(plan),border:JSON.stringify(JSON.parse(read('site.json')).ways['34'].points)}
+ define:{campusCats:JSON.stringify(cats),campusBirdFiles:JSON.stringify(birdFiles),niulaiVoice:JSON.stringify(voice),campusPlan:JSON.stringify(plan),border:JSON.stringify(JSON.parse(read('site.json')).ways['34'].points)}
 }).outputFiles[0].text;
 const spec=JSON.parse(read('campus-spec.json'));
 const model=fs.readFileSync(path.join(__dirname,'../output',spec.geometry));
@@ -45,7 +49,7 @@ const page=html.replace('<script id="asset" type="application/octet-stream">__DA
      .replace('id="whole">全校步行','id="whole">奶娃漫游')
      .replace('<div id="cover">','<div id="cover" data-model="/'+sceneFile+'" data-bytes="'+model.length+'" data-crc="'+packed.readUInt32LE(packed.length-8)+'">')
      .replace('<script>__BUNDLE__</script>','<script defer src="/'+appFile+'"></script>');
-for(const [name,raw] of birdData)fs.writeFileSync(path.join(dir,name+'.gz'),z.gzipSync(raw));
+for(const [name,raw] of animalData)fs.writeFileSync(path.join(dir,name+'.gz'),z.gzipSync(raw));
 fs.writeFileSync(path.join(dir,sceneFile+'.gz'),packed);
 fs.writeFileSync(path.join(dir,appFile+'.gz'),z.gzipSync(script));
 fs.writeFileSync(path.join(dir,'index.html'),page);

@@ -2,13 +2,13 @@
 // mouse controls stay in viewer.js; axes are sampled by the same movement tick.
 const byId=id=>document.getElementById(id);
 const icon=path=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>`;
-export function bindStick(stick,axis,start){
+export function bindStick(stick,axis,start,onPower){
  const knob=stick.querySelector('.stickKnob');
  stick.insertAdjacentHTML('afterbegin',`<div class="rim" aria-hidden="true">${icon('M8 14l4-4 4 4').repeat(4)}</div>`);
  let finger=null,cx,cy,radius;
  function center(){
     finger=null;axis.x=axis.z=axis.power=0;
-    knob.style.transform='';stick.classList.remove('pushed','running')
+    knob.style.transform='';stick.classList.remove('pushed');onPower?.(0)
  }
  function steer(e){
     if(e.pointerId!==finger)return;
@@ -17,7 +17,7 @@ export function bindStick(stick,axis,start){
     const x=dx/(length||1),z=dy/(length||1);
     axis.x=power?x:0;axis.z=power?z:0;axis.power=power;
     knob.style.transform='translate('+x*radius*amount+'px,'+z*radius*amount+'px)';
-    stick.classList.toggle('running',power>=.8);
+    onPower?.(power);
     if(power)start()
  }
  stick.onpointerdown=e=>{
@@ -59,11 +59,11 @@ export function phoneControls({canvas,start,jump,look,zoom,closeNav,stop}){
     <button data-go="meter">${icon('M3 18a10 10 0 1118 0M12 15l4-6M10 18h4')}性能</button>
    </div>
    <div id="touchPlace"></div>
-   <div id="touchInfo">轻推慢走，推到底奔跑。滑动空白区域转向，双指缩放视角。</div>
+   <div id="touchInfo">轻推慢走，推到底并保持约 2 秒逐渐加到全速，回拉减速。滑动空白区域转向，双指缩放视角。</div>
  </aside>
  <div id="touchLocation" hidden></div>
  <div id="touchStick" class="controlStick" role="group" aria-label="移动摇杆">
-   <div id="touchKnob" class="stickKnob"></div><span>奔跑</span>
+   <div id="touchKnob" class="stickKnob"></div><span>加速中</span>
  </div>
  <button id="touchJump" aria-label="跳跃">${icon('M12 18V4m-7 7 7-7 7 7M6 21h12')}跳跃</button>
  <div id="touchAltitude"><button aria-label="上升">↑ 上升</button><button aria-label="下降">↓ 下降</button></div>
@@ -90,7 +90,29 @@ export function phoneControls({canvas,start,jump,look,zoom,closeNav,stop}){
  $('tourNote').textContent='选好目的地后开始导航，推动摇杆可接管移动';
  let lift=null,pinching=false;
  const points=new Map();
- const center=bindStick($('touchStick'),axis,start);
+ const stick=$('touchStick'),hint=stick.querySelector('span');
+ let edgeSince=null;
+ // Reset on the input event, even if the thumb returns to the rim between frames.
+ const center=bindStick(stick,axis,start,power=>{
+    if(power>=.9)edgeSince??=performance.now();
+    else{
+       edgeSince=null;
+       stick.classList.remove('running')
+    }
+ });
+ function ease(t){
+    t=Math.max(0,Math.min(1,t));
+    return t*t*(3-2*t)
+ }
+ function boost(now){
+    if(edgeSince===null)return 0;
+    // Brief taps stay at normal speed. Ease back down as the thumb leaves the rim.
+    const amount=ease((now-edgeSince-180)/1620)*ease((axis.power-.9)/.1);
+    const label=amount>=.999?'全速':'加速中';
+    if(hint.textContent!==label)hint.textContent=label;
+    stick.classList.toggle('running',amount>0);
+    return amount
+ }
  function reset(){
     center();lift=null;axis.y=0;points.clear();pinching=false
  }
@@ -197,5 +219,5 @@ export function phoneControls({canvas,start,jump,look,zoom,closeNav,stop}){
     window.visualViewport.addEventListener('scroll',fitKeyboard)
  }
  window.addEventListener('pagehide',reset);
- return {axis,reset,center,down,move,announce,close}
+ return {axis,boost,reset,center,down,move,announce,close}
 }

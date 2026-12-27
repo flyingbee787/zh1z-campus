@@ -7,6 +7,7 @@ __pycache__/
 *.pyc
 *.blend*
 *.glb
+!/assets/tabby/tabby.glb
 !/assets/peacock/peacock_mid.glb
 !/assets/peacock/peacock_low.glb
 *.gz

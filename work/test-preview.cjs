@@ -350,7 +350,8 @@ async function main(){
      await p.waitForFunction(()=>!document.body.classList.contains('riding'));
      assert(await p.isVisible('#laugh'));
      assert.equal(await p.locator('#tipCampus,#downloadAssets,#sendIdea').count(),0);
-     assert.ok((await p.locator('#warp option').evaluateAll(os=>os.map(o=>o.value))).includes('football'));
+     assert.deepEqual(await p.locator('#warp option').evaluateAll(os=>os.map(o=>o.value).filter(Boolean)),
+       ['gate','plaza','atrium','lookout','football','garden','dining','dorm']);
      console.log(mobile?'mobile':'desktop',await p.textContent('#liveCount'))
    }
    const [desktop,phone]=pages;
@@ -358,7 +359,7 @@ async function main(){
    assert(await phone.isVisible('#touchBar #warp'));
    const cancelledDownloads=await testInstant(desktop,phone);
    for(const p of pages){
-     for(const [key,label] of [['senior','藤廊'],['portico','图书馆'],['dormDeck','门楼阳台'],['theater','梦想剧场'],['clinic','校医室'],['diningGate','二饭堂（二饭） · 正门'],['diningGallery','二楼外廊'],['quad',' · 内院'],['quadstairs','回转梯'],['quadwash','洗漱区']]){
+     for(const [key,label] of [['walk=gateStone','题字石'],['walk=readWest','阅览区'],['walk=archEastPass','东侧台阶'],['senior','藤廊'],['portico','图书馆'],['dormDeck','门楼阳台'],['theater','梦想剧场'],['clinic','校医室'],['diningGate','二饭堂（二饭） · 正门'],['diningGallery','二楼外廊'],['quad',' · 内院'],['quadstairs','回转梯'],['quadwash','洗漱区']]){
        await p.evaluate(key=>location.hash=key,key);
        await p.waitForFunction(label=>document.getElementById('walkState').textContent.includes(label),label);
      }

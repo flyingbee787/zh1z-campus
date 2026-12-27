@@ -189,7 +189,8 @@ function prepare(s,renderer,shades,forest,water){
     o.castShadow=o.receiveShadow=true;
     const m=o.material=o.material.clone(),id=m.name;
     if(m.map)m.map.anisotropy=4;
-    m.metalness=metal(m);m.normalMap=null;
+    m.metalness=metal(m);
+    if(!o.userData.carved_stone)m.normalMap=null;
     const gray=grayscale(id);
     let w=white.get(gray);
     if(!w){w=new T.MeshStandardMaterial({color:gray,roughness:.9,side:T.DoubleSide});white.set(gray,w)}

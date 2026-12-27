@@ -18,7 +18,7 @@ const graphs=new Map();
 for(const c of cores){
  if(buildings.has(c.k))continue;
  const all=cores.filter(q=>q.k===c.k);
- buildings.set(c.k,{cores:all,surface:makeSurface(c)})
+ buildings.set(c.k,{cores:all,surface:makeSurface(all.find(t=>t.primary)||c)})
 }
 export const building=c=>buildings.get(c.k);
 export function routeGraph(c){
@@ -36,6 +36,7 @@ export function indoorAt(p,current=null){
    const h=b.surface(p[0],p[1],c.k===current?.k||returnDoor?p[2]:c.z);
    if(h===null||Math.abs(h-p[2])>.43)continue;
    for(const t of b.cores){
+     if(t.westLimits&&p[2]>t.z+(t.n-1)*t.step+.25)continue;
      if(t.start&&p[2]<t.z+t.step*t.start-.1)continue;
      const r=Math.hypot(p[0]-t.x,p[1]-t.y)-(t===current?1.35:0);
      if(r<cost){best=t;cost=r}
@@ -180,7 +181,7 @@ export function travel(from,c,goal,stop='0'){
    if(stair)return stair
  }
  if(c&&c.k===dest?.k){
-   if(parseInt(stop,10)>=c.n&&dest.landingOnly){
+   if((parseInt(stop,10)>=c.n&&(dest.landingOnly||dest.primary))||(String(stop).endsWith('towerRoom')&&dest!==c)){
      const level=String(c.n-1);
      const a=plan(routeGraph(c),from,level);
      if(!a.length)return null;

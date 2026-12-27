@@ -156,13 +156,27 @@ export function resolveStarts(spec,points,cores,bays,entrances){
  put(d.id,{kind:'outside',gate:true,label:d.label,short:d.short,dest:'b'+d.building,
     position:[entry[0][0]+d.offset[0],entry[0][1]+d.offset[1],d.offset[2]],look:[...entry[1],5.01]});
  for(const [id,k] of Object.entries(spec.stairs)){
-    const core=findCore(k),c=cores[core];
+    const preferred=cores.findIndex(c=>c.k===k&&c.primary);
+    const core=preferred<0?findCore(k):preferred,c=cores[core];
     if(c.frontView){
        const [position,look]=c.frontView;
        put(id,{kind:'outside',label:c.name+' · 正门',position,look,dest:'b'+k});
        continue
     }
-    put(id,{kind:'stair',core,label:c.name,position:walk.pt(c,-1,1.59),look:walk.pt(c,-1,-4.1,c.z+2.18)})
+    put(id,{kind:'stair',core,label:c.flushGallery?c.name+' · '+c.desc:c.name,position:walk.pt(c,-1,1.59),look:walk.pt(c,-1,-4.1,c.z+2.18)})
+ }
+ for(const {id,building,shaft,level,label,position,look} of spec.towers||[]){
+    const core=requireIndex(cores,c=>c.k===building&&c.desc===shaft&&level<=c.n,label);
+    put(id,{kind:'tower',core,level,label,position,look})
+ }
+ for(const {id,building,shaft,level,label,position,look} of spec.landings||[]){
+    const core=requireIndex(cores,c=>c.k===building&&c.desc===shaft&&level<c.n,label);
+    put(id,{kind:'landing',core,level,label,position,look})
+ }
+ for(const {id,building,level,label,position,look} of spec.galleries||[]){
+    const stair=cores.find(c=>c.k===building&&c.primary)||cores[findCore(building)];
+    const core=cores.indexOf(stair);
+    put(id,{kind:'gallery',core,level,label,position,look})
  }
  for(const {id,building,level,label} of spec.rooms){
     const core=findCore(building);
