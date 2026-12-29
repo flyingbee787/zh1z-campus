@@ -2,7 +2,7 @@
 # 珠海一中 · 奶娃漫游
 
 
-用浏览器逛校园、换校服、找同学踢球。这是基于网页 V3.13.0 地图、角色和骑乘玩法整理的协作版，包含 Three.js 前端、校园地图快照和 Python 本地联机房间。校园根据公开地理数据和照片推绘，室内布局和尺度包含估算。
+用浏览器逛校园、换校服、找同学踢球。这是基于网页 V3.14.0 地图、角色和骑乘玩法整理的协作版，包含 Three.js 前端、校园地图快照和 Python 本地联机房间。校园根据公开地理数据和照片推绘，室内布局和尺度包含估算。
 
 ## 珠海一中建模交流群
 
@@ -14,9 +14,9 @@
 # 以下为100%AI生成，如果要协作建议进群直接群内沟通
 ## 一起建地图
 
-**[全校 54 个 Blender 分区下载](maps/README.md)** · [认领与交稿](maps/GUIDE.md) · [打包下载全部分区](https://github.com/revalue-o/zh1z-campus/archive/refs/tags/kits-175a29af-v1.zip)
+**[全校 54 个 Blender 分区下载](maps/README.md)** · [认领与交稿](maps/GUIDE.md) · [打包下载全部分区](https://github.com/revalue-o/zh1z-campus/archive/refs/tags/kits-e77de0d7-v1.zip)
 
-教室可以改了。教学楼按整栋下载，一栋包含所有楼层。比如要改教学楼 4 栋二楼的桌椅，下载 [尚德楼③](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-175a29af-v1/sd3.zip)，在「01 编辑」里搜索「2F」或「课桌椅」。宿舍、饭堂、体育设施、道路和绿化也有对应工程。
+教室可以改了。教学楼按整栋下载，一栋包含所有楼层。比如要改教学楼 4 栋二楼的桌椅，下载 [尚德楼③](https://github.com/revalue-o/zh1z-campus/raw/refs/tags/kits-e77de0d7-v1/sd3.zip)，在「01 编辑」里搜索「2F」或「课桌椅」。宿舍、饭堂、体育设施、道路和绿化也有对应工程。
 
 先在上方 QQ 群或 [Issues](https://github.com/revalue-o/zh1z-campus/issues) 认领具体物件。解压后用 Blender 4.5 LTS 打开并另存工作稿，交回局部工程、截图和改动清单。只参与建模无需 Git 或启动游戏。请保留下载的原 ZIP，勿把工作稿放在游戏的 output 目录。
 
@@ -42,6 +42,8 @@ python start.py
 首次启动会在当前目录安装依赖、获取约 39 MiB 的地图快照、核对摘要并打开 [本地校园](http://127.0.0.1:18784/)。后续在依赖和快照没有变化时可离线重启。关闭终端或按 Ctrl+C 停止。首次运行的窗口请保持打开。
 
 ## 怎么试玩
+
+V3.14.0 同步 Web V1.59 地图。沿校界补齐围栏、环路和人行道，重做女生宿舍院落、球场树径与宿舍区道路。可直达[至美楼圆花池](http://127.0.0.1:18784/#girlsCourt)和[草坪小径](http://127.0.0.1:18784/#girlsLawn)。
 
 V3.13.0 同步 Web V1.54 地图。更新南门题字石、行政楼西翼、双塔房间、天文台连廊、教学楼折返梯及厚德楼三拱门。可直达[南门题字石](http://127.0.0.1:18784/#walk=gateStone)、[西塔阅览区](http://127.0.0.1:18784/#walk=readWest)、[露天连廊](http://127.0.0.1:18784/#walk=clockDeck)、[三拱门西侧台阶](http://127.0.0.1:18784/#walk=archWestPass)。
 
@@ -119,9 +121,9 @@ V2.11 更新了男生宿舍内院、回转梯和卫浴区域，调整了二饭�
 
 ### 地图版本
 
-当前模型 SHA-256 前缀为 `4b325cef6d718745`。协作版统一以 LF 计算文本摘要，原网页修订号 `aec6531b94` 对应本仓库 `dd221ea8ba`，几何、纹理和 62 个地标相同。
+当前模型 SHA-256 前缀为 `464cd2be3e82ea69`。协作版统一以 LF 计算文本摘要，原网页修订号 `5fcc221d51` 对应本仓库 `cef3d7da06`，几何、纹理和 62 个地标相同。
 
-[map.lock.json](assets/map.lock.json) 固定一个独立 Git 标签，标签提交中仅含压缩模型。首次使用时启动器从 origin 拉取该标签，后续优先读取本地缓存。若使用没有该标签的 Fork，请从上游获取 `git fetch upstream tag map-c628d9c253365b31`（须先配置 upstream），或将匹配的压缩包放到 `output/campus.glb.gz`。无需把校园大模型提交到 main。孔雀的中模、低模和狸花猫模型随代码提供。构建时自动生成带摘要的资源，骑乘或靠近猫时按需加载。
+[map.lock.json](assets/map.lock.json) 固定一个独立 Git 标签，标签提交中仅含压缩模型。首次使用时启动器从 origin 拉取该标签，后续优先读取本地缓存。若使用没有该标签的 Fork，请从上游获取 `git fetch upstream tag map-2056ac5db6df7b11`（须先配置 upstream），或将匹配的压缩包放到 `output/campus.glb.gz`。无需把校园大模型提交到 main。孔雀的中模、低模和狸花猫模型随代码提供。构建时自动生成带摘要的资源，骑乘或靠近猫时按需加载。
 
 `output/` 是可重建的缓存，启动时会恢复锁定模型。请将自己的模型工程保存在其他目录。修改地图相关 JSON 或 campus.js 时，先运行 `node src/map-export.cjs`，比较 `output/campus.map.json` 与 `assets/campus.map.json`，确认地标和版本变化符合预期再更新仓库清单。请勿为绕过校验直接修改摘要。
 
