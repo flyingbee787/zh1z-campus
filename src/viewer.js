@@ -1829,6 +1829,16 @@ async function start(){
     });
     teleport(revision);return
  }
+ if(revision==='girlsCourt'||revision==='girlsLawn'){
+    registerStart(revision,()=>{
+       const court=revision==='girlsCourt';
+       startAt(court?[-139.94,98.36,.087]:[-115.44,77.85,.102],
+          court?[-156.6,102.41,6.67]:[-136.14,89.44,5.93],
+          court?'至美楼 · 圆花池':'至美楼 · 草坪小径','b32');
+       if(!player.first)player.toggleView()
+    });
+    teleport(revision);return
+ }
  if(revision==='girlsDorm'){
     endWalk();setFlying(true);activePreset(-1);
     fly.position.copy(point([-105,-2,91]));
