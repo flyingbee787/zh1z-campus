@@ -15,9 +15,9 @@
 
 ![独立 GLB 中的机房照片墙、公告栏与签名板](previews/walls.webp)
 
-## 生成与自检
+## 生成模型
 
-使用 Blender 4.5 LTS、Python 3.10+ 和项目的 Node.js 环境。在仓库根目录执行以下命令。将上述原包保存为 `local/sd1.zip`，按 [SHA256SUMS](../SHA256SUMS) 核对。重复运行时请换用新的输出目录，分区转换会拒绝覆盖已有交稿文件。
+使用 Blender 4.5 LTS。将 V1.59 分区原包保存为 `local/sd1.zip`，按 [SHA256SUMS](../SHA256SUMS) 核对后，在仓库根目录执行以下命令。再次生成时请更换输出目录，避免覆盖已有分区稿。
 
 ```sh
 export BLENDER="$(command -v blender)"  # 或填 Blender 可执行文件的绝对路径
@@ -28,16 +28,8 @@ NAME=sd1-youth-league-information
 run_blender() {
   "$BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 "$@"
 }
-npm ci --prefix work
 run_blender -P "$SD/rebuild_video_verified.py" -- --output "$OUT"
-node work/test-interior-asset.cjs "$OUT/$NAME.glb"
-run_blender "$OUT/$NAME.blend" -P "$SD/check_wiring.py"
 run_blender -P "$SD/make_submission.py" -- --source "$OUT/$NAME.blend" --kit "$KIT" --output "$OUT/sd1-submission.blend"
-python3 maps/zone.py check "$KIT" "$OUT/sd1-submission.blend"
-run_blender -P "$SD/check_submission.py" -- --source "$OUT/$NAME.blend" --submission "$OUT/sd1-submission.blend"
-run_blender "$OUT/sd1-submission.blend" -P "$SD/check_passage.py"
-run_blender "$OUT/sd1-submission.blend" -P "$SD/export_walk.py" -- "$OUT/kit.glb"
-node work/test-interior-walk.cjs "$OUT/kit.glb"
 ```
 
 独立 GLB 内嵌贴图。`sd1-submission.blend` 使用分区允许的静态网格、`ClearPane` 和纯色材质，127 张图面用带 UV 的色块表示，近看细字和木纹会有差别。需要恢复贴图时，维护者可在 `zone.py merge` 通过后运行以下命令。脚本会核对候选文件与同目录的 `.merge.json`，另存一份供导出评审。
@@ -46,7 +38,9 @@ node work/test-interior-walk.cjs "$OUT/kit.glb"
 run_blender -P "$SD/restore_finishes.py" -- --source local/candidate.blend --output local/textured.blend
 ```
 
-用 `review_delivery.py` 复核实际交稿文件。改用原包解压出的 `sd1.blend` 和另一个输出目录即可生成改前对照。
+## 渲染预览
+
+以下命令分别渲染分区稿和独立 GLB 的墙面近景。将第一条命令的输入文件换成原包中的 `sd1.blend`，输出目录换成 `"$OUT/before"`，即可生成同机位对照图。
 
 ```sh
 run_blender -P "$SD/review_delivery.py" -- --source "$OUT/sd1-submission.blend" --output "$OUT/after" \
@@ -55,13 +49,5 @@ run_blender -P "$SD/review_delivery.py" -- --source "$OUT/sd1-submission.blend" 
 run_blender -P "$SD/review_delivery.py" -- --source "$OUT/$NAME.glb" --output "$OUT/detail" \
   --views 29-information-wall 41-signature-board
 ```
-
-## 通行范围
-
-`check_passage.py` 在 Blender 中用 44 cm 方形截面沿 8 条路线扫掠。`test-interior-walk.cjs` 读取交稿楼体和新增网格，调用项目的 `surfaces.js`、`motor.js` 和 `player.json`，以直径 51 cm、高 1.34 m 的角色测试正向、偏移和斜向进出。测试还覆盖室内双向通行及实墙、固定门扇、窗玻璃和家具的阻挡。
-
-下图来自本地 Web 校园加载分区改动后的键盘实走。进入团委后向左绕过长桌边的椅子即可继续深入。截图中的房间标签沿用原地图，发布地图时需同步检查房间归属与自动导航。此目录不会替换线上校园或修改角色参数。
-
-![奶蛙进入信息部、穿过内通道、查看值班桌并走出团委](previews/walk.webp)
 
 校园基底数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，ODbL 1.0。
