@@ -9,9 +9,11 @@
 - 在共用网格 `尚德楼 ①` 的一层东端改门窗与隔墙，保留原楼板和楼梯。与其他楼层共用该对象，合入前需核对并行改动。
 - 新增 328 个静态网格，含信息部器材架、工位、团委值班桌、荣誉柜、长桌与玻璃隔断。113 个装饰网格标为 `collision=visual-only`，包括线缆、防护网和部分墙面饰件。
 - `04 申请删除` 中的 0345、0350 是与新灯位重叠的旧吊灯。0347–0349、0352–0354 是原教室课桌椅，0351 是原讲台、显示屏和绿板，保留它们会占用新工位与通道。0346 保留。请按[维护说明](../MAINTAINERS.md)逐件审核。
-- 参照现场影像建模，尺寸按画面估算。照片、签名、校徽及证书内容用绘制的示意图替代，工作区不包含原始影像。
+- 参照现场影像建模，尺寸按画面估算。机房的照片墙、签名板和公告栏保留了原有排布，团委门牌两面均使用珠海一中校徽。
 
 ![机房器材架、双工位、团委值班桌与桌底接线](previews/interiors.webp)
+
+![独立 GLB 中的机房照片墙、公告栏与签名板](previews/walls.webp)
 
 ## 生成与自检
 
@@ -50,6 +52,8 @@ run_blender -P "$SD/restore_finishes.py" -- --source local/candidate.blend --out
 run_blender -P "$SD/review_delivery.py" -- --source "$OUT/sd1-submission.blend" --output "$OUT/after" \
   --views 01-corridor-information 02-corridor-youth 05-information-workstations 07-youth-long-table \
   08-youth-duty-stations 13-youth-under-desk 24-info-to-youth
+run_blender -P "$SD/review_delivery.py" -- --source "$OUT/$NAME.glb" --output "$OUT/detail" \
+  --views 29-information-wall 41-signature-board
 ```
 
 ## 通行范围
