@@ -80,7 +80,8 @@ export function phoneControls({canvas,start,jump,look,zoom,closeNav,stop}){
  }else for(const id of ['touchOnline','touchChat','touchAvatar'])$(id).hidden=true;
  $('touchWarp').append($('warp'));
  $('touchChoices').append($('stairPick'));
- $('touchMore').before($('instantOpen'));
+ $('touchMore').before($('newYear'),$('instantOpen'));
+ $('newYear').addEventListener('click',()=>close());
  $('qualitySetting').hidden=false;
  $('touchOptions').before($('qualitySetting'),$('waterSetting'));
  $('touchOptions').prepend($('perspective'),$('walkNight'),$('walkFloor'));
