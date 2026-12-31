@@ -42,6 +42,10 @@ body.touchMode{
 #touchBar #unread{color:#ffdd76}
 #touchBar #unread:empty{display:none}
 #touchBar #touchReturn{background:#157366}
+#touchBar #newYear{flex:none;color:#ffe6ad}
+#touchBar #unread{max-width:3ch;overflow:hidden;text-overflow:ellipsis}
+#touchBar #liveCount{overflow:hidden;text-overflow:ellipsis}
+#touchBar :is(#touchChat,#touchNav,#touchMore,#touchWarp){flex:none}
 #touchStick,#touchJump,#touchAltitude{position:fixed;z-index:4;color:#fff}
 .touchMode .controlStick{left:calc(var(--leftEdge) + clamp(12px,3vw,38px));color:#fff}
 #touchStick{
