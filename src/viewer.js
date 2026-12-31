@@ -1911,6 +1911,41 @@ async function start(){
     });
     teleport(revision);return
  }
+ const roadViews = {
+    sd1ID: [[-45.06003, -134.58746, 0.32], [-45.16523, -137.37066, 1.76], "尚德楼① · ID 机房"],
+    sd1Youth: [[-51.21237, -133.27041, 0.32], [-51.39585, -137.84592, 1.71], "尚德楼① · 校团委办公室"],
+    duxBooks: [[-54.891, 12.83, 0.26], [-52.21, 20.32, 1.981], "笃行楼 · 借阅区"],
+    duxMaps: [[-55.892, 16.252, 0.26], [-50.41, 10.218, 1.875], "笃行楼 · 地图墙"],
+    duxSouth: [[-77.945, -15.972, 0.05], [-57.53, -23.862, 4.327], "笃行楼 · 跨路雨廊"],
+    duxNorth: [[-64.504, 33.438, 0.05], [-54.85, 44.816, 4.533], "一饭堂 · 外梯接廊"],
+    museumBend: [[-92.82, -33.091, 0.17], [-81.075, -37.694, 5.045], "博物馆 · 红格栅转角"],
+    gymCurve: [[-153.519695, 281.534735, 6.615], [-155.092045, 274.995024, 7.62], '体育馆 · 西坡转弯'],
+    gardenWest: [[-131.67,-7.24,.05], [-133.47,6.75,1.72], '耕读园 · 西侧校道'],
+    xianLane: [[-66.11,88.15,.05], [-67.81,100.55,1.82], '至贤楼 · 门前校道'],
+    sportsLane: [[-12.55,-104.68,.05], [-12.2,-128.21,1.83], '艺体楼 · 西侧校道'],
+    gymFloor: [[-143.480177, 313.943778, 6.615], [-149.585821, 339.625756, 10.37], '体育馆 · 球场朝北'],
+    gymTrack: [[-92.093261, 292.707257, 6.615], [-130.032047, 284.422723, 11.8], '体育馆 · 南侧跑道'],
+    gymShed: [[-171.902787, 333.964737, 6.615], [-141.906467, 348.006688, 12.6], '体育馆 · 北侧车棚'],
+    gymTrees: [[-111.392563, 355.910275, 6.615], [-96.398323, 317.93901, 13.35], '体育馆 · 东侧林道']
+ };
+ if(Object.hasOwn(roadViews,revision)){
+    registerStart(revision,()=>{
+       if(revision==='sd1ID'||revision==='sd1Youth'){
+          const [p,look,label]=roadViews[revision];
+          selectWalk(walk.cores.findIndex(c=>c.k===64&&c.desc==='端部'));
+          walkPosition(p);fly.lookAt(point(look));visit.place=label;walkHud();redraw()
+       }else if(['gymFloor','duxBooks','duxMaps'].includes(revision)){
+          const [p,look,label]=roadViews[revision];
+          selectWalk(walk.cores.findIndex(c=>c.k===(revision==='gymFloor'?17:219)));
+          walkPosition(p);fly.lookAt(point(look));visit.place=label;walkHud();redraw()
+       }else{
+          const targets={duxSouth:'b219',duxNorth:'b35',museumBend:'b38',gardenWest:'b209',xianLane:'b208',sportsLane:'b36'};
+          startAt(...roadViews[revision],targets[revision] || 'b17')
+       }
+       if(!player.first)player.toggleView()
+    });
+    teleport(revision);return
+ }
  if(revision==='girlsCourt'||revision==='girlsLawn'){
     registerStart(revision,()=>{
        const court=revision==='girlsCourt';
