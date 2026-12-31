@@ -48,6 +48,8 @@ export function panel(){
  #campusLive :is(#characterChoices,#mountChoices) span{font-size:18px;line-height:1}
  #campusLive :is(#characterChoices,#mountChoices) [aria-pressed=true]:after{content:"✓";color:#00745f}
  #campusLive #dyes{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+ body:not(.christmas) #campusLive .winterOption{display:none}
+ #campusLive #winterHat{width:auto;vertical-align:middle;accent-color:#a7293e}
  #campusLive #kits{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
  #campusLive :is(#dyes,#kits) button{display:grid;justify-items:center;gap:4px;border:1px solid #dae8e6;font-size:12px;padding:7px 2px}
  #campusLive #dyes i{width:25px;height:25px}
@@ -97,6 +99,7 @@ export function panel(){
  <button type="button" data-mount="peacock"><span aria-hidden="true">🦚</span>孔雀</button>
  <button type="button" data-mount="broom"><span aria-hidden="true">🧹</span>扫帚</button></div>
  <label id="dyeLabel">颜色</label><div id="dyes" role="group" aria-labelledby="dyeLabel"></div>
+ <label class="winterOption"><input id="winterHat" type="checkbox" checked> 圣诞帽（仅自己可见）</label>
  <label id="kitLabel">校服</label><div id="kits" role="group" aria-labelledby="kitLabel"></div>
  </div>
  <div class="row bottom"><span id="roomState"></span><button id="mode" class="primary">切到单机</button></div></div>

@@ -1,4 +1,4 @@
-// Supplement the original meshes only during camera movement. Keep the
+// Batch distant static meshes in ordinary perspective views. Keep the
 // originals attached to their glTF roots for raycasts, reflections and picking.
 import * as T from 'three'
 const center=new T.Vector3(),p=center.clone(),normalMatrix=new T.Matrix3()
@@ -75,7 +75,7 @@ export function districts(solid,water,scene,depth){
  layer.name='远景合批';layer.visible=false;scene.add(layer)
  for(const v of solid){
    const {o,box,base}=v,g=o.geometry,m=o.material
-   if(base||water.has(o)||m.transparent||!g.index||!g.attributes.normal||g.attributes.position.count>4800||
+   if(base||v.detailRange||water.has(o)||m.transparent||!g.index||!g.attributes.normal||g.attributes.position.count>4800||
       !m.isMeshStandardMaterial||m.side!==T.DoubleSide||m.alphaTest||m.alphaMap||m.map||m.name==='FenceWire'||
       !m.depthWrite||!m.colorWrite||o.matrixWorld.determinant()<=0||box.getSize(p).length()>125)continue
    if(!g.attributes.coating&&(m.vertexColors||m.emissiveMap||m.aoMap||m.roughnessMap||m.metalnessMap||m.normalMap))continue
@@ -105,11 +105,14 @@ export function districts(solid,water,scene,depth){
       const distance=g.box.distanceToPoint(eye)
       g.far=distance>(g.far?54:66)
       if(!g.far)continue
-      let safe=true
-      for(const {o} of g.parts){
+      // A wide district can graze the frustum with none of its parts
+      // visible. Do not draw the whole cell for just one small object.
+      let safe=true,visibleParts=0
+      for(const {o,box} of g.parts){
+         if(frustum.intersectsBox(box)&&!walls.hidden(box))visibleParts++
          if(!o.visible||!o.parent.visible||!o.material.colorWrite||o.material.transparent){safe=false;break}
       }
-      if(!safe)continue
+      if(!safe||visibleParts<2||visibleParts*3<g.parts.length)continue
       g.use=true;g.mesh.visible=!walls.hidden(g.box)
       g.mesh.renderOrder=Math.min(240,Math.floor(distance/4))
    }

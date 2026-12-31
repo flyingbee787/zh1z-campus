@@ -13,6 +13,7 @@ function makeRooms(){
     if(plan.state[key]==null)throw Error('Night plan out of date: '+key);
     const half=r.width/2,depth=r.depth/2+.135,level=r.floor-1;
     const radius=Math.ceil(4*Math.hypot(half,depth));
+    // 教学楼 1–4 栋晚自习全亮，保留原有亮灯教室的色温。
     const study=r.kind==='classroom'&&[65,41,40,63].includes(r.block);
     const code=1+(plan.state[key]||(study?2:0)),m=r.width*.5-1.01;
     const shadeBoxes=r.blocks?.map(([l,b,t,h])=>[l-m,b+r.depth*.5,t-m,h+r.depth*.5]);
@@ -134,6 +135,24 @@ function makeLightField(renderer){
 const ids={Lamp:1,RoomStrip:2,ClearPane:3,Clock:4,BrassFace:5,Gold:5,
  Window:6,Glass:6,Recess:6,Reveal:6,Frost:6,Pond:7,StoreRed:8};
 export const lightType=name=>ids[name]||0;
+const winterShader=`
+uniform highp sampler2D skyHeight;
+uniform bool snowOn;
+`;
+const snow=`
+if(snowOn && vRole<0.5){
+  float up=inverseTransformDirection(normal,viewMatrix).y;
+  vec2 uv=(campusWorld.xy+vec2(208.,328.))/vec2(416.,704.);
+  float cover=texture(skyHeight,uv).r*51.;
+  float edge=.16+.55*(1.-up);
+  float openSky=1.-smoothstep(edge,edge+.34,cover-campusWorld.z);
+  float coat=openSky*smoothstep(.32,.82,up);
+  float luma=dot(outgoingLight,vec3(.299,.587,.114));
+  vec3 ice=nightOn ? vec3(.11,.17,.29)+outgoingLight*.5+vec3(luma*.7)
+                   : vec3(.79,.89,1.)*(.68+min(.58,luma*.83));
+  outgoingLight=mix(outgoingLight,ice,coat*.81);
+}
+`;
 const lighting=`
 if(nightOn){
   vec3 n=inverseTransformDirection(normal,viewMatrix);
@@ -226,8 +245,11 @@ function connect(m,uniforms,batched){
       campusWorld=vec3(fixedPoint.x,-fixedPoint.z,fixedPoint.y);
       vRole=${batched?'coating.w':'singleRole'};
     `);
-    const code=s.uniforms.waterTime?lighting.replace('role==7.','role==7.&&!waterTop'):lighting;
-    s.fragmentShader=vary+'uniform bool nightOn; uniform highp sampler3D lightGrid; uniform highp sampler2DArray roomGrid;\n'+s.fragmentShader.replace('#include <opaque_fragment>',code+'\n#include <opaque_fragment>');
+    // Water normals and night shading already come from the liquid shader.
+    const wet=s.uniforms.waterTime;
+    const code=wet?lighting.replace('role==7.','role==7.&&!waterTop'):lighting;
+    const coat=wet?snow.replace('if(snowOn','if(!waterTop && snowOn'):snow;
+    s.fragmentShader=winterShader+vary+'uniform bool nightOn; uniform highp sampler3D lightGrid; uniform highp sampler2DArray roomGrid;\n'+s.fragmentShader.replace('#include <opaque_fragment>',code+coat+'\n#include <opaque_fragment>');
  };
  m.needsUpdate=true
 }
@@ -285,7 +307,7 @@ void main(){
 }`;
 
 export function nightScene({renderer,scene,daySky,sun,hemi,mist,shades,floor}){
- const uniforms={nightOn:{value:false},roomGrid:{value:null},lightGrid:{value:null}};
+ const uniforms={snowOn:{value:false},skyHeight:{value:null},nightOn:{value:false},roomGrid:{value:null},lightGrid:{value:null}};
  let lamps,ready=false;
  const nightSky=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:daySky.material.vertexShader,fragmentShader:skyFragment});
  const daylight=daySky.material;
@@ -304,8 +326,10 @@ export function nightScene({renderer,scene,daySky,sun,hemi,mist,shades,floor}){
    }
    ready=true
  }
- return (on,section)=>{
-    if(on&&!ready)init();
+ return (on,section,mask)=>{
+    uniforms.snowOn.value=!!mask&&!section;
+    uniforms.skyHeight.value=mask||null;
+    if((on||mask)&&!ready)init();
     if(lamps)lamps.visible=on&&!section;
     if(uniforms.nightOn.value===on)return;
     uniforms.nightOn.value=on;

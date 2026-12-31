@@ -25,13 +25,14 @@ const tabby=fs.readFileSync(path.join(__dirname,'../assets/tabby/tabby.glb'));
 const tabbyFile='campus-'+hash(tabby)+'.glb';
 const cats={routes:JSON.parse(read('../assets/tabby/cat_routes.json')),url:'/'+tabbyFile};
 animalData.set(tabbyFile,tabby);
+const spec=JSON.parse(read('campus-spec.json'));
+const model=fs.readFileSync(path.join(__dirname,'../output',spec.geometry));
+const winterFiles=require('./snow.cjs')(model);
 const js=esbuild.buildSync({
  entryPoints:[path.join(__dirname,'viewer.js')],nodePaths:[path.join(__dirname,'../work/node_modules')],
  bundle:true,minify:true,write:false,charset:'utf8',legalComments:'inline',
- define:{campusCats:JSON.stringify(cats),campusBirdFiles:JSON.stringify(birdFiles),niulaiVoice:JSON.stringify(voice),campusPlan:JSON.stringify(plan),border:JSON.stringify(JSON.parse(read('site.json')).ways['34'].points)}
+ define:{winterFiles:JSON.stringify(winterFiles),campusCats:JSON.stringify(cats),campusBirdFiles:JSON.stringify(birdFiles),niulaiVoice:JSON.stringify(voice),campusPlan:JSON.stringify(plan),border:JSON.stringify(JSON.parse(read('site.json')).ways['34'].points)}
 }).outputFiles[0].text;
-const spec=JSON.parse(read('campus-spec.json'));
-const model=fs.readFileSync(path.join(__dirname,'../output',spec.geometry));
 const expected=require('../assets/campus.map.json');
 const data=require('./map-export.cjs').mapExport(model);
 require('node:assert/strict').deepEqual(data,expected,
@@ -40,7 +41,7 @@ const packed=fs.readFileSync(path.join(__dirname,'../output/campus.glb.gz'));
 if(sha(packed)!==require('../assets/map.lock.json').sha256)throw Error('请用 start.py 重新准备地图');
 const dir=path.join(__dirname,'../output/site');
 fs.mkdirSync(dir,{recursive:true});
-const license=read('../work/node_modules/three/LICENSE')+'\n'+read('../work/node_modules/three-mesh-bvh/LICENSE');
+const license=read('../work/node_modules/three/LICENSE')+'\n'+read('../work/node_modules/three-mesh-bvh/LICENSE')+'\n'+read('../work/node_modules/meshoptimizer/LICENSE.md');
 const script=Buffer.from(js+'\n/* '+license+' */\n');
 const sceneFile='campus-'+hash(model)+'.glb',appFile='tour-'+hash(script)+'.js';
 const page=html.replace('<script id="asset" type="application/octet-stream">__DATA__</script>','')
