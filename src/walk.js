@@ -423,6 +423,8 @@ function broadHeight(c,x,y,prev){
 // mask is used by the keyboard controller and the return route to the door.
 const roomLayers=new Map();
 function roomGrid(r){
+ // The two SD1 offices share a walkable area. Each grid uses its own door as origin.
+ if(r.officeGrid)return floorGrid({n:1,zones:[r.officeGrid]},0);
  const id=[r.kind,r.width,r.depth].join('/');
  if(roomLayers.has(id))return roomLayers.get(id);
  const s=.06,x=-1.02,y=-Math.ceil(r.depth/s)*s,w=Math.ceil(r.width/s)+2,h=2-Math.round(y/s);
@@ -502,8 +504,13 @@ function stairPath(g,from,target,leavingWing=false){
  const bay=g.bays.flat().find(b=>{
     if(b.wingBounds)return false;
     const [u,v]=local(pc(b),from[0],from[1]);
+    if(b.officeRange)return Math.abs(from[2]-b.entry[2])<.15&&v<-.08&&v>-b.depth&&u>=b.officeRange[0]&&u<b.officeRange[1];
     return Math.abs(from[2]-b.entry[2])<.15&&v<-.41&&v>-b.depth&&(b.dorm?Math.abs(u)<b.width/2: u>-1&&u<b.width-1.01)
  });
+ if(bay?.officeGrid&&g.bays[0].some(r=>r.officeGrid&&dist(goal,r.inside.at(-1))<.05)){
+    const across=throughRoom(bay,from,goal);
+    if(across.length)return across
+ }
  if(bay&&dist(goal,bay.centre)<.05)return bay.dorm?[from,goal]:throughRoom(bay,from,goal);
  const startPos=bay?pt(pc(bay),0,1.3,from[2]):from;
  let best=Infinity,path=[];
@@ -658,6 +665,10 @@ export function makeSurface(c){
        if(Math.abs(du)<.279&&dv> -1.71&&dv<1.32)return z;
        if(r.dorm){
           if(dv<-.42&&dv> -r.depth+.46&&(Math.abs(du)<.51||(dv< -6.07&&Math.abs(du)<r.width/2-.44)))return z;
+          continue
+       }
+       if(r.officeGrid){
+          if(dv<0&&roomGrid(r).inside(du,dv))return z;
           continue
        }
        if(dv<0&&dv> -r.depth&&du>-.65&&du<r.width-1.37&&roomGrid(r).inside(du,dv))return z
