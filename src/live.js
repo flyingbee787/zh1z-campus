@@ -397,7 +397,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
     }
     return new T.Vector3()
  }
- function draw(night,photo){
+ function draw(night,winter,photo){
     const player=getPlayer(),now=performance.now(),dt=Math.min(.12,(now-then)/1000);then=now;
     const here=walking()?player.root.position:null;
     nearby.mix(people,muted,id,here?player:null,now);
@@ -501,6 +501,7 @@ export function startLive(scene,walking,getPlayer,refresh,halt,canvas,setActionC
        if(d>4||d<.009)group.position.copy(dest);else group.position.lerp(dest,step);
        group.rotation.y+=angle*step;
        o.pace=T.MathUtils.lerp(o.pace,d>.04&&!p.air?1:0,step);o.phase+=dt*12*o.pace;
+       if(winter&&detailed&&distance<24)winter.trail(group,p.air,now/1000);
        const laughing=p.laughSince&&!muted.has(key);
        const ride=p.riding?{mount:p.mount,night,time:now/1000+key*.173,speed:Math.min(1,d*.48),bank:-.3*Math.sin(angle),
           pitch:T.MathUtils.clamp((group.position.y-dest.y)*.26,-.28,.28)}:null;

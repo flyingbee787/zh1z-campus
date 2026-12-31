@@ -18,7 +18,9 @@ import {surfaces} from './surfaces.js';
 import playerConfig from './player.json';
 import {mapSpec,toWorld,toMap} from './campus-data.js';
 let player;
-import {newYearScene,isNewYearEve} from './newyear.js';
+import {newYearScene} from './newyear.js';
+import {skinPicker} from './skins.js';
+import {winterScene} from './winter.js';
 import {nightScene} from './night.js';
 import {optimize,bytes,canopySimplifier} from './preview-mesh.js';
 let visibleSet;
@@ -66,70 +68,37 @@ const sky=new T.Mesh(new T.SphereGeometry(3400,48,24),new T.ShaderMaterial({
 }));
 sky.visible=false;sky.renderOrder=32000;floor.renderOrder=31000;scene.add(sky);
 const mist=new T.FogExp2(0xdde9ef,.0025);
-let illuminate,night=false;
+let illuminate,night=false,winter=null;
 const holiday=document.createElement('button');
 holiday.id='newYear';holiday.className='holidaySwitch';holiday.setAttribute('aria-pressed','false');
 el('walkNight').after(holiday);
 const overviewHoliday=holiday.cloneNode(true);
 overviewHoliday.id='overviewNewYear';el('night').after(overviewHoliday);
-let gala=null,galaTimer=0;
-function festiveStatus(){
- for(const node of [holiday,overviewHoliday]){
-    node.setAttribute('aria-pressed',String(!!gala));
-    node.classList.toggle('active',!!gala);
-    node.querySelector('span').textContent='新年皮肤'
+let gala=null,galaTimer=0,skinRequest=0;
+const skinName=()=>winter?'winter':gala?'year':'none';
+const {dialog:festival,sync:syncSkins}=skinPicker([holiday,overviewHoliday],skinName,selectSkin,()=>halt());
+async function selectSkin(name){
+ const request=++skinRequest;
+ if(name===skinName())return;
+ // Keep the current scene intact until the new one is ready.
+ let snow;
+ if(name==='winter'){
+    try{snow=await winterScene(webgl)}
+    catch(error){console.error('圣诞皮肤载入失败',error);return}
+    if(request!==skinRequest){snow.dispose();return}
  }
-}
-function setNewYear(on){
- if(on===!!gala)return;
- if(on){
-    gala=newYearScene(scene,webgl,Date.now);
-    setNight(true)
- }else{
-    clearTimeout(galaTimer);galaTimer=0;gala.dispose();gala=null;redraw()
+ if(gala){
+    clearTimeout(galaTimer);galaTimer=0;gala.dispose();gala=null
  }
- document.body.classList.toggle('newYear',on);festiveStatus()
+ if(winter){winter.dispose();winter=null}
+ if(snow){winter=snow;scene.add(winter.group)}
+ if(name==='year')gala=newYearScene(scene,webgl,Date.now);
+ document.body.classList.toggle('christmas',!!winter);
+ document.body.classList.toggle('newYear',!!gala);
+ syncSkins();
+ if(name==='none')redraw();
+ else setNight(true)
 }
-const festival=document.createElement('dialog');
-festival.id='festival';festival.setAttribute('aria-label','节日皮肤');
-festival.innerHTML=`
-<style>
-#festival{color:#fff1ca;background:radial-gradient(ellipse at top right,#883933 0,transparent 63%),linear-gradient(135deg,#38162c,#231a30);width:min(328px,94vw);box-sizing:border-box;border:1px solid #ffd17588;border-radius:22px;padding:20px;box-shadow:0 16px 52px #11081788;max-height:90dvh;overflow-y:auto}
-#festival::backdrop{background:#090e2352}
-#festival h2{font:700 22px/1.3 "Microsoft YaHei",sans-serif;letter-spacing:1px;margin:4px 0 17px}
-#festival small{font:600 12px/1.4 Georgia,serif;color:#ffcf89;letter-spacing:3px}
-#festival button{border-radius:12px;padding:12px 6px;font-size:14px;color:#fff5df;background:#ffffff12;border:1px solid #ffd49538;font-weight:600;cursor:pointer}
-#festival button:hover{background:#fff2}
-#festival button[aria-pressed=true]{background:#ffdb99;color:#54241c;border-color:#ffebb6}
-#festival section{display:flex;gap:6px}
-#festival section button{flex:1}
-#festival #festClose{float:right;border:0;padding:0;height:32px;width:32px;font:22px/1 sans-serif;border-radius:50%}
-#festival p{margin:16px 0 9px;font-size:13px;color:#ffcf8f}
-#festival .go{width:100%;display:flex;align-items:center;justify-content:space-between;padding:11px 14px;margin-top:7px;text-align:left;background:#c1342b60}
-#festival .go:after{content:'去看烟花  ›';font-weight:400;color:#ffe1a6;font-size:13px}
-.newYear #touchBar #newYear,.newYear :is(#walkExit,#tools) button.holidaySwitch{background:linear-gradient(120deg,#a51f28,#872338);color:#ffe298;border-color:#f9b364}
-</style>
-<button type="button" id="festClose" aria-label="关闭">×</button>
-<small>✦　2027　✦</small><h2>校园跨年夜</h2>
-<section><button id="festNormal">日常</button><button id="festYear">新年</button></section>
-<p>烟花观赏点　·　北京时间零点跨年</p>
-<button class="go" id="festPlaza">胜券广场</button>
-<button class="go" id="festSpring">创美泉</button>`;
-document.body.append(festival);
-for(const node of [holiday,overviewHoliday]){
- node.innerHTML='<svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3M10.5 12h3M12 10.5v3"/></svg><span>新年皮肤</span>';
- node.setAttribute('aria-haspopup','dialog');node.title='选择节日皮肤和烟花观赏点';
- node.onclick=()=>{
-    for(const [id,on] of [['festNormal',!gala],['festYear',!!gala]])toggle(id,on);
-    halt();festival.showModal()
- }
-}
-festival.addEventListener('keydown',e=>e.stopPropagation());
-festival.onclick=e=>{if(e.target===festival||e.target.id==='festClose')festival.close()};
-el('festNormal').onclick=()=>{festival.close();setNewYear(false);festiveStatus()};
-el('festYear').onclick=()=>{festival.close();setNewYear(true);setNight(true)};
-el('festPlaza').onclick=()=>{festival.close();teleport('newyear')};
-el('festSpring').onclick=()=>{festival.close();teleport('newyearSpring')};
 function setNight(value){
  night=value;
  document.body.classList.toggle('night',night);
@@ -324,7 +293,7 @@ function redraw(moving=false){
  if(!visibleSet||inLayout||graphics.paused)return;
  cancelWaterFrame();
  if(pending){cancelAnimationFrame(pending);pending=0}
- illuminate?.(night,section);
+ illuminate?.(night,section,winter?.mask);
  sky.visible=camera===fly;scene.fog=sky.visible?mist:null;
  drawLive?.applyLocalLook();
  if(visit)player.world.setTrees(trees);
@@ -346,7 +315,11 @@ function redraw(moving=false){
  }
  lens.updateMatrixWorld();
  sampleQuality(lens,moving);
- drawLive?.(night,photo.active?photo:null);
+ drawLive?.(night,winter,photo.active?photo:null);
+ if(winter){
+    winter.update(lens,visit?player:null,night,el('winterHat')?.checked??true,section);
+    if(!section&&!raf&&!document.hidden)scheduleView(false)
+ }
  if(gala){
     clearTimeout(galaTimer);galaTimer=0;
     if(gala.update(lens,section||document.hidden||!night||camera!==fly,quality.reduced)&&!raf){
@@ -360,7 +333,7 @@ function redraw(moving=false){
  const hopping=visibleSet(lens,section,quality.reduced&&moving&&!photo.active,visit?player.root:null,{
     normalView:!photo.active&&!picked&&colored,
     turning,swift:turning&&turnSwift,transit,enabled:!transit&&waterMode.value!=='off'&&colored&&!section&&!document.hidden,
-    reflect:waterMode.value==='full',night,trees,winter:false,shoot:photo.shooting,
+    reflect:waterMode.value==='full',night,trees,winter:!!winter,shoot:photo.shooting,
     campus:model,sky,floor
  });
  visibleSet.water.render(lens,photo.active?photo:null);
@@ -944,13 +917,17 @@ for(const [id,route] of Object.entries(catStops)){
 }
 for(const [key,spring] of [['newyear',false],['newyearSpring',true]]){
  registerStart(key,()=>{
-    setNewYear(true);setNight(true);
+    selectSkin('year');setNight(true);
     const y=spring?182:-160;
     startAt([-94,y-(spring?19:32),.2],[-94,y,21.8],spring?'创美泉 · 跨年烟花':'胜券广场 · 跨年烟花',starts.get('plaza').dest);
     if(!player.first)player.toggleView();
     fly.rotation.set(spring ? .535 : .366,0,0,'YXZ');redraw()
  })
 }
+registerStart('christmas',()=>{
+ startAt([-94,165,.2],[innerWidth<innerHeight?-96:-98,182,6.9],'创美泉 · 圣诞树',starts.get('plaza').dest);
+ selectSkin('winter')
+});
 quickStop('lookout','天文台 · 观景层',()=>{
  const index=walk.cores.findIndex(c=>c.k===940),level=walk.cores[index].n-1;
  selectWalk(index,level);
@@ -1225,6 +1202,11 @@ function selectWalk(i=3,level=0){
  stairPick.value=String(i);stairPick.blur();
  if(!player){
    const world=surfaces(visibleSet.geometry,mapSpec.killY);
+   const slide=world.slide;
+   world.slide=(p,q,air,body)=>{
+      slide(p,q,air,body);
+      winter?.blockTree(p,q)
+   };
    player=thirdPerson(scene,{world,actor:createAvatar(),motor:createMotor(world,playerConfig)})
  }
  player.reset();
@@ -1669,7 +1651,6 @@ async function modelBytes(){
  return loadPublicMap(cover.dataset,announce)
 }
 async function start(){
- const entered=Date.now();
  setNight(document.body.dataset.start==='night'||location.hash==='#night'||new URLSearchParams(location.search).get('night')==='1');
  const buf=await modelBytes();
  announce('正在构建场景…',88);await nextPaint();
@@ -1679,10 +1660,9 @@ async function start(){
  visibleSet=optimize(s,webgl,shades,forest,scene,await canopySimplifier());
  illuminate=nightScene({renderer:webgl,scene,daySky:sky,sun,hemi,mist,shades,floor});
  scene.add(s);webgl.shadowMap.needsUpdate=true;inLayout=true;size();
- if(isNewYearEve(entered)&&new URLSearchParams(location.search).get('night')!=='0')setNewYear(true);
  function openPreset(){
  const key=location.hash.slice(1)||document.body.dataset.start;
- if(Object.hasOwn(houdeStops,key)||artsStops.some(([id])=>id===key)||['newyear','newyearSpring','lookout','badminton','archTop','palmStair','palmTop','plazaLink','westClass1','westClass2','westClass3','eastRoom1','eastRoom2','eastRoom3'].includes(key)){teleport(key);return}
+ if(Object.hasOwn(houdeStops,key)||artsStops.some(([id])=>id===key)||['newyear','newyearSpring','christmas','lookout','badminton','archTop','palmStair','palmTop','plazaLink','westClass1','westClass2','westClass3','eastRoom1','eastRoom2','eastRoom3'].includes(key)){teleport(key);return}
  if(document.body.dataset.sport){
     if(['football','practiceBlue','practiceOrange'].includes(key)){teleport(key);return}
  }
@@ -1735,7 +1715,7 @@ async function start(){
    dest.value='b63';destinationOptions();toLevel.value='2';destinationOptions(false);toPlace.value='';
    visit.place='沿连廊可到尚德楼③';walkHud();redraw()
  }
- const revision=location.hash.slice(1)||document.body.dataset.start;
+ const revision=location.hash==='#hallSouth'?'hallNorth':location.hash.slice(1)||document.body.dataset.start;
  if(revision==='lideCorner'){
     registerStart(revision,()=>{
        selectWalk(walk.cores.findIndex(c=>c.k===40),3);
@@ -1913,6 +1893,10 @@ async function start(){
     teleport(revision);return
  }
  const roadViews = {
+    hallNorth: [[-125.38734, -172.71003, 0.09], [-125.61301, -186.75209, 3.4], "报告厅 · 北门"],
+    hallSeats: [[-131.48136, -193.72589, 1.85], [-117.55338, -198.11252, 3.11], "报告厅 · 观众席"],
+    hallStage: [[-117.07033, -197.84893, 1.021], [-136.59979, -197.99403, 3.336], "报告厅 · 主席台"],
+    hallEast: [[-104.32292, -196.10717, 0.07], [-110.3474, -196.19893, 1.82], "报告厅 · 东门"],
     loveZHYZ: [[-94.96, -125.734, 0.066], [-89.461, -114.35, 2.212], "棕榈大道 · 爱心校名牌"],
     gardenFire: [[-65.578, -16.12, 0.05], [-74.12, 0.921, 1.853], "耕读园 · 东南消防车道"],
     sd1ID: [[-45.06003, -134.58746, 0.32], [-45.16523, -137.37066, 1.76], "尚德楼① · ID 机房"],
@@ -1942,7 +1926,7 @@ async function start(){
           selectWalk(walk.cores.findIndex(c=>c.k===(revision==='gymFloor'?17:219)));
           walkPosition(p);fly.lookAt(point(look));visit.place=label;walkHud();redraw()
        }else{
-          const targets={loveZHYZ:'b64',gardenFire:'b219',duxSouth:'b219',duxNorth:'b35',museumBend:'b38',gardenWest:'b209',xianLane:'b208',sportsLane:'b36'};
+          const targets={hallNorth:'p46',hallSeats:'p47',hallStage:'p48',hallEast:'p49',loveZHYZ:'b64',gardenFire:'b219',duxSouth:'b219',duxNorth:'b35',museumBend:'b38',gardenWest:'b209',xianLane:'b208',sportsLane:'b36'};
           startAt(...roadViews[revision],targets[revision] || 'b17')
        }
        if(!player.first)player.toggleView()
