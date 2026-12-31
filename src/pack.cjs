@@ -40,7 +40,7 @@ const packed=fs.readFileSync(path.join(__dirname,'../output/campus.glb.gz'));
 if(sha(packed)!==require('../assets/map.lock.json').sha256)throw Error('请用 start.py 重新准备地图');
 const dir=path.join(__dirname,'../output/site');
 fs.mkdirSync(dir,{recursive:true});
-const license=read('../work/node_modules/three/LICENSE')+'\n'+read('../work/node_modules/three-mesh-bvh/LICENSE');
+const license=read('../work/node_modules/three/LICENSE')+'\n'+read('../work/node_modules/three-mesh-bvh/LICENSE')+'\n'+read('../work/node_modules/meshoptimizer/LICENSE.md');
 const script=Buffer.from(js+'\n/* '+license+' */\n');
 const sceneFile='campus-'+hash(model)+'.glb',appFile='tour-'+hash(script)+'.js';
 const page=html.replace('<script id="asset" type="application/octet-stream">__DATA__</script>','')

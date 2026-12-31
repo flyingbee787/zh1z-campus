@@ -20,7 +20,7 @@ import {mapSpec,toWorld,toMap} from './campus-data.js';
 let player;
 import {newYearScene,isNewYearEve} from './newyear.js';
 import {nightScene} from './night.js';
-import {optimize,bytes} from './preview-mesh.js';
+import {optimize,bytes,canopySimplifier} from './preview-mesh.js';
 let visibleSet;
 import * as outside from './outdoors.js';
 import * as walk from './walk.js';
@@ -358,6 +358,7 @@ function redraw(moving=false){
  const nearbyCat=updateCats(lens,night,section||document.hidden||transit);
  const turning=camera===fly&&!photo.active&&!section&&!picked&&colored&&performance.now()<turnUntil
  const hopping=visibleSet(lens,section,quality.reduced&&moving&&!photo.active,visit?player.root:null,{
+    normalView:!photo.active&&!picked&&colored,
     turning,swift:turning&&turnSwift,transit,enabled:!transit&&waterMode.value!=='off'&&colored&&!section&&!document.hidden,
     reflect:waterMode.value==='full',night,trees,winter:false,shoot:photo.shooting,
     campus:model,sky,floor
@@ -1675,7 +1676,7 @@ async function start(){
  const {scene:s}=await new GLTFLoader().parseAsync(buf,'');
  model=s;announce('正在准备漫游…',96);await nextPaint();
  await graphics.wait();
- visibleSet=optimize(s,webgl,shades,forest,scene);
+ visibleSet=optimize(s,webgl,shades,forest,scene,await canopySimplifier());
  illuminate=nightScene({renderer:webgl,scene,daySky:sky,sun,hemi,mist,shades,floor});
  scene.add(s);webgl.shadowMap.needsUpdate=true;inLayout=true;size();
  if(isNewYearEve(entered)&&new URLSearchParams(location.search).get('night')!=='0')setNewYear(true);
@@ -1706,7 +1707,7 @@ async function start(){
     activePreset(-1);groundHeight=grade();updateFlight();return
  }
  if(location.hash==='#frog'||(!location.hash&&document.body.dataset.start==='frog')){
-    if(gala){teleport('newyear');return}
+    // The seasonal skin does not change the standard third-person spawn.
     teleport('plaza');player.reset();
     fly.rotation.set(.08,Math.PI-.42,0,'YXZ');
     if(!inLayout){redraw();turnCamera();fly.rotation.y+=.42;redraw()}
@@ -1912,6 +1913,8 @@ async function start(){
     teleport(revision);return
  }
  const roadViews = {
+    loveZHYZ: [[-94.96, -125.734, 0.066], [-89.461, -114.35, 2.212], "棕榈大道 · 爱心校名牌"],
+    gardenFire: [[-65.578, -16.12, 0.05], [-74.12, 0.921, 1.853], "耕读园 · 东南消防车道"],
     sd1ID: [[-45.06003, -134.58746, 0.32], [-45.16523, -137.37066, 1.76], "尚德楼① · ID 机房"],
     sd1Youth: [[-51.21237, -133.27041, 0.32], [-51.39585, -137.84592, 1.71], "尚德楼① · 校团委办公室"],
     duxBooks: [[-54.891, 12.83, 0.26], [-52.21, 20.32, 1.981], "笃行楼 · 借阅区"],
@@ -1939,7 +1942,7 @@ async function start(){
           selectWalk(walk.cores.findIndex(c=>c.k===(revision==='gymFloor'?17:219)));
           walkPosition(p);fly.lookAt(point(look));visit.place=label;walkHud();redraw()
        }else{
-          const targets={duxSouth:'b219',duxNorth:'b35',museumBend:'b38',gardenWest:'b209',xianLane:'b208',sportsLane:'b36'};
+          const targets={loveZHYZ:'b64',gardenFire:'b219',duxSouth:'b219',duxNorth:'b35',museumBend:'b38',gardenWest:'b209',xianLane:'b208',sportsLane:'b36'};
           startAt(...roadViews[revision],targets[revision] || 'b17')
        }
        if(!player.first)player.toggleView()
@@ -2118,7 +2121,7 @@ async function start(){
     openPreset()
  });
  if(inLayout){inLayout=false;redraw();
-    if(visit&&!gala&&(location.hash==='#frog'||(!location.hash&&document.body.dataset.start==='frog'))){turnCamera();fly.rotation.y+=.42;redraw()}
+    if(visit&&(location.hash==='#frog'||(!location.hash&&document.body.dataset.start==='frog'))){turnCamera();fly.rotation.y+=.42;redraw()}
  }
  clearTimeout(slowTimer);el('cover').remove()
  if(document.body.dataset.live==='preview'||(document.body.dataset.live==='2'&&/^https?:$/.test(location.protocol))){

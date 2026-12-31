@@ -99,7 +99,7 @@ function weld(parts,size,images){
 }
 // Foliage contains small, isolated two-triangle leaf cards on a closed crown.
 // Keep the crown, branches and palms. Identify cards by topology, not face order.
-function distantLeaves(geo){
+function distantLeaves(geo,simplifier){
  const pos=geo.attributes.position,idx=geo.index.array;
  const canonical=new Map(),links=new Int32Array(pos.count),refs=new Uint32Array(pos.count);
  for(let i=0;i<pos.count;i++){
@@ -123,7 +123,15 @@ function distantLeaves(geo){
  if(out.length===0||out.length===idx.length)return geo;
  const simple=new T.BufferGeometry();
  for(const [k,a] of Object.entries(geo.attributes))simple.setAttribute(k,a);
- simple.setIndex(out);simple.boundingBox=geo.boundingBox;simple.boundingSphere=geo.boundingSphere;
+ // Simplify just five shared canopies. Reuse the original attributes, so
+ // no new texture, vertex buffers or collision meshes are needed.
+ let reduced=out;
+ if(simplifier&&out.length>240&&pos.array instanceof Float32Array&&!pos.isInterleavedBufferAttribute){
+    const target=Math.ceil(out.length*.32/3)*3;
+    const [indices]=simplifier.simplify(new Uint32Array(out),pos.array,3,target,.043,['Permissive']);
+    if(indices.length>=target*.7)reduced=Array.from(indices)
+ }
+ simple.setIndex(reduced);simple.boundingBox=geo.boundingBox;simple.boundingSphere=geo.boundingSphere;
  return simple
 }
 function fill(batch,indices,items){
@@ -139,7 +147,7 @@ function fill(batch,indices,items){
  }
  for(let n=0;n<indices.length;n++)active[n]=indices[n]
 }
-function prepare(s,renderer,shades,forest,water){
+function prepare(s,renderer,shades,forest,water,simplifier){
  const groups=[],sets=new Map(),singles=[],plants=new Map();
  s.updateMatrixWorld(true);
  s.traverse(water.register);
@@ -226,7 +234,7 @@ function prepare(s,renderer,shades,forest,water){
       o.frustumCulled=false;o.userData.layer='08 · 植被';
       finish(o);forest.push(o);s.add(o);plant.near.instances.push(o);
       if(plant.distant){
-         const slim=new T.InstancedMesh(distantLeaves(part.geometry),o.material,plant.items.length);
+         const slim=new T.InstancedMesh(distantLeaves(part.geometry,simplifier),o.material,plant.items.length);
          slim.instanceMatrix.setUsage(T.DynamicDrawUsage);slim.frustumCulled=false;
          slim.count=0;slim.renderOrder=261;slim.receiveShadow=true;slim.castShadow=false;
          slim.userData.layer=o.userData.layer;
@@ -254,7 +262,7 @@ function prepare(s,renderer,shades,forest,water){
    // Blender stores object-level collision flags on the glTF node, which
    // becomes the parent group for meshes with multiple materials.
    const solidIndices=visualOnly(root)||visualOnly(o.material)?0:o.geometry.userData.solidIndices;
-   solid.push({o,box,solidIndices,bounds:buildingBoxes.get(root),base:o.renderOrder})
+   solid.push({o,box,solidIndices,detailRange:root.userData.detail_range||0,bounds:buildingBoxes.get(root),base:o.renderOrder})
  });
  return {plants,solid}
 }
@@ -266,7 +274,8 @@ function opaqueDepth(s,scene,occluders){
  layer.renderOrder=-10;scene.add(layer);
  const a=new T.Vector3(),b=a.clone(),c=a.clone();
  for(const root of s.children){
-   if(root.isInstancedMesh)continue;
+   // Details with a distance limit cannot occlude the full scene.
+   if(root.isInstancedMesh||root.userData.detail_range)continue;
    const vertices=[],contributors=[];
    root.traverse(o=>{
      if(!o.isMesh||!o.geometry.index||o.material.transparent||!o.matrixWorld.equals(root.matrixWorld))return;
@@ -287,10 +296,20 @@ function opaqueDepth(s,scene,occluders){
  return layer
 }
 const identity=new T.Matrix4();
-export function optimize(s,R,shades,forest,scene){
+export async function canopySimplifier(){
+ // The packaged WebAssembly module is optional. Restricted browsers can
+ // still use the closed canopy alone without the individual leaf cards.
+ let simplifier;
+ try{
+    const {MeshoptSimplifier}=await import('meshoptimizer/simplifier');
+    if(MeshoptSimplifier.supported){await MeshoptSimplifier.ready;simplifier=MeshoptSimplifier}
+ }catch(error){console.warn('Using card-free canopy LOD',error)}
+ return simplifier
+}
+export function optimize(s,R,shades,forest,scene,simplifier){
  const coarse=matchMedia('(pointer:coarse)').matches;
  const water=campusWater(R,scene,coarse);
- const {plants,solid}=prepare(s,R,shades,forest,water);
+ const {plants,solid}=prepare(s,R,shades,forest,water,simplifier);
  const hop=aviary(scene,s,shades);
  const mirrors=hallMirrors(s,scene,R,solid);
  const occluders=new WeakSet(),depth=opaqueDepth(s,scene,occluders);
@@ -337,19 +356,23 @@ export function optimize(s,R,shades,forest,scene){
     if(afterShadow)R.info.render.frame++;
     afterShadow=R.shadowMap.enabled&&R.shadowMap.needsUpdate;
     depth.visible=!section&&R.domElement.width*R.domElement.height>1700000;
-    const shadow=R.shadowMap.needsUpdate;
+    const shadow=afterShadow;
+    const normal=!!waterState.normalView&&!section&&camera.isPerspectiveCamera;
+    // Keep the original geometry for selection, photos, clipping and plan views.
+    const batch=normal&&!shadow;
+    const zoom=Math.max(1,camera.projectionMatrix.elements[5]/1.75);
     frustum.setFromProjectionMatrix(proj.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     const transit=waterState.transit&&!shadow&&!section&&camera.isPerspectiveCamera;
-    const turn=waterState.turning&&!shadow&&!section&&camera.isPerspectiveCamera;
-    walls.begin(camera,frustum,turn);
-    batches.prepare(turn,frustum,camera.position,walls);
-    for(const {o,box,bounds,base,group,flightRange} of solid){
-       if(turn&&group?.use){o.layers.set(1);continue}
+    walls.begin(camera,frustum,batch);
+    batches.prepare(batch,frustum,camera.position,walls);
+    for(const {o,box,bounds,base,group,flightRange,detailRange} of solid){
+       if(batch&&group?.use){o.layers.set(1);continue}
        if(!base&&!o.material.transparent)o.renderOrder=camera.isPerspectiveCamera?Math.min(240,Math.floor(bounds.distanceToPoint(camera.position)/4)):0;
        // Layer 1 is not visible to the camera. Keep roots for picking, toggles and sections.
-       const visible=shadow||frustum.intersectsBox(box)&&
+       const visible=(!normal||!detailRange||bounds.distanceToPoint(camera.position)<=detailRange*zoom)&&
+          (shadow||frustum.intersectsBox(box)&&
           (!transit||flightRange===Infinity||box.distanceToPoint(camera.position)<=flightRange)&&
-          (!turn||!walls.hidden(box));
+          (!batch||!walls.hidden(box)));
        o.layers.set(visible?0:1)
     }
     // Section views still need the complete set of beds on the selected floor.
@@ -358,16 +381,17 @@ export function optimize(s,R,shades,forest,scene){
        if(section&&!shadow&&!p.bed)continue;
        const near=p.drawNear??=[],far=p.drawFar??=[];
        near.length=far.length=0;
-       const limit=transit&&p.bed?42:(p.water||p.fit)&&!section&&!shadow&&camera.isPerspectiveCamera?55:
-          turn&&waterState.swift&&p.bed?98:Infinity;
-       const treeRange=transit?39:turn?(waterState.swift?108:148):Infinity;
+       // Beds and dining furniture previously stayed in the view from the far gate.
+       const limit=transit&&p.bed?42:normal&&p.bed?(p.water?28:p.fit?55:72)*zoom:
+          (p.water||p.fit)&&!section&&!shadow&&camera.isPerspectiveCamera?55:Infinity;
+       const treeRange=transit?39:normal?84*zoom:Infinity;
        for(let i=0;i<p.items.length;i++){
           const box=p.bounds[i];
           if(!shadow&&!section&&!frustum.intersectsBox(box))continue;
           if(limit!==Infinity&&box.distanceToPoint(camera.position)>limit)continue;
-          if(turn&&walls.hidden(box))continue;
+          if(batch&&walls.hidden(box))continue;
           let detailed=true;
-          if((moving||transit||turn)&&p.distant&&!shadow){
+          if((moving||transit||normal)&&p.distant&&!shadow){
              const distance=camera.isPerspectiveCamera?Math.max(1,box.distanceToPoint(camera.position)):1;
              const pixels=p.scale[i]*pixelScale/distance;
              detailed=distance<treeRange+(p.detail[i]?6:0)&&(!moving||pixels>(p.detail[i]?10:12));

@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "mapId": "zhyz-meihua",
-  "revision": "21be728a602bd0a56af35807963f9ee80df89a513cfcba15e1f4bc725fd1531c",
+  "revision": "c5c1f666e5b86ca98f964bbbec092ca1219a16342c3c5883003b52716ef7c7f9",
   "geometry": "campus.glb",
-  "sha256": "20e884c1a1de025e7ca80f03efda5c4c282239fc815797007cce0822c8df612f",
+  "sha256": "21883b9568147f5a05f69cb095db54d397e83741460b8b4ef20bf5678992e8bf",
   "units": "m",
   "up": "+Y",
   "killY": -6,

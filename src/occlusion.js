@@ -51,7 +51,7 @@ function inside(box,planes){
 export function occlusion(solid,water){
  const walls=[],ranked=[];
  for(const part of solid){
-    if(water.has(part.o)||!part.o.geometry.index)continue;
+    if(part.detailRange||water.has(part.o)||!part.o.geometry.index)continue;
     const tag=part.o.userData.layer||part.o.parent.userData.layer||'';
     if(/^(06|07|08|22|28|34|40|46)/.test(tag))continue;
     extract(part,walls);
