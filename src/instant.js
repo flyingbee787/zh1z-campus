@@ -302,7 +302,22 @@ export function instantCamera(renderer,scene,{prepare,redraw,scheduleView}){
    if(options.hidden)close();
    else{showOptions(false);display.focus({preventScroll:true})}
  };
- el('instantOpen').onclick=open;
+ const trigger=el('instantOpen');
+ // Mobile browsers can omit click immediately after a look gesture.
+ // Accept a short tap on the same button, keeping click for keyboard/mouse.
+ let tap=null;
+ trigger.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch'&&e.isPrimary)tap={id:e.pointerId,x:e.clientX,y:e.clientY}
+ });
+ trigger.addEventListener('pointercancel',()=>{tap=null});
+ trigger.addEventListener('pointerup',e=>{
+    if(tap?.id!==e.pointerId)return;
+    const start=tap;tap=null;
+    if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>12)return;
+    const r=trigger.getBoundingClientRect();
+    if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)open()
+ });
+ trigger.onclick=open;
  el('miniBack').onclick=()=>close();
  el('zoneNear').onclick=()=>zone(true);
  el('zoneFar').onclick=()=>zone(false);
