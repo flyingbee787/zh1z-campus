@@ -30,7 +30,7 @@ const model=fs.readFileSync(path.join(__dirname,'../output',spec.geometry));
 const winterFiles=require('./snow.cjs')(model);
 const js=esbuild.buildSync({
  entryPoints:[path.join(__dirname,'viewer.js')],nodePaths:[path.join(__dirname,'../work/node_modules')],
- bundle:true,minify:true,write:false,charset:'utf8',legalComments:'inline',
+ bundle:true,minify:true,write:false,charset:'utf8',legalComments:'inline',loader:{'.webp':'dataurl','.wav':'binary'},
  define:{winterFiles:JSON.stringify(winterFiles),campusCats:JSON.stringify(cats),campusBirdFiles:JSON.stringify(birdFiles),niulaiVoice:JSON.stringify(voice),campusPlan:JSON.stringify(plan),border:JSON.stringify(JSON.parse(read('site.json')).ways['34'].points)}
 }).outputFiles[0].text;
 const expected=require('../assets/campus.map.json');
@@ -45,7 +45,7 @@ const license=read('../work/node_modules/three/LICENSE')+'\n'+read('../work/node
 const script=Buffer.from(js+'\n/* '+license+' */\n');
 const sceneFile='campus-'+hash(model)+'.glb',appFile='tour-'+hash(script)+'.js';
 const page=html.replace('<script id="asset" type="application/octet-stream">__DATA__</script>','')
-     .replace('</style>',()=>read('football.css')+'\n'+read('quality.css')+'\n</style>')
+     .replace('</style>',()=>read('football.css')+'\n'+read('quality.css')+'\n'+read('exam.css')+'\n</style>')
      .replace('<body>','<body data-start="frog" data-live="2" data-sport="local">')
      .replace('id="whole">全校步行','id="whole">奶娃漫游')
      .replace('<div id="cover">','<div id="cover" data-model="/'+sceneFile+'" data-bytes="'+model.length+'" data-crc="'+packed.readUInt32LE(packed.length-8)+'">')

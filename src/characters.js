@@ -46,6 +46,7 @@ export function createAvatar(compact=false,initial=defaultCharacter){
  }
  attach();
  return {root,
+    get character(){return selected},
     setAppearance(id,color,kit){
        id=characterId(id);
        if(id!==selected){

@@ -25,7 +25,7 @@ export function thirdPerson(scene,{world,actor,motor}){
     motor.reset();
     root.visible=shadow.visible=false;phase=pace=arm=0
  }
- function view(visit,focus,night,laughSince=null,onPitch=false,kick=null,mount="broom",level="low"){
+ function view(visit,focus,night,laughSince=null,onPitch=false,kick=null,mount="broom",level="low",pet=null){
     const now=performance.now(),dt=clamp((now-time)/1000,.001,.125);time=now;
     const laughing=laughSince!==null;
     p.copy(motor.position);
@@ -39,7 +39,8 @@ export function thirdPerson(scene,{world,actor,motor}){
     // There can be extra redraws between motor ticks, e.g. for other players.
     const speed=m.riding?m.flightSpeed:length/dt;
     const moving=length>.00001;
-    if(kick&&!laughing)yaw=focus.rotation.y+Math.PI;
+    if(pet)yaw=pet.yaw;
+    else if(kick&&!laughing)yaw=focus.rotation.y+Math.PI;
     else if(moving)yaw=Math.atan2(vx,vz);
     else if(visit.guide)yaw=focus.rotation.y+Math.PI;
     const diff=yaw-root.rotation.y;
@@ -58,7 +59,7 @@ export function thirdPerson(scene,{world,actor,motor}){
     shadow.material.uniforms.alpha.value=.55/(1+Math.max(0,p.y-floor));
     const ride=m.riding?{mount,level,night,speed:clamp(speed/21,0,1),time:now/1000,bank,pitch:-m.vy*.029}:null;
     actor.pose(phase,laughing?0:pace,clamp((speed-3)/4,0,1),m.air,m.vy,m.landing/motor.config.landingTime,0,
-       laughing?(now-laughSince)/1000:-1,kick,ride);
+       laughing?(now-laughSince)/1000:-1,kick,ride,pet);
     last.copy(p);
     // The tower landing is surrounded by tall windows above a narrow sill.
     // Use the route's actual top-floor height, with hysteresis at the last step.
@@ -80,7 +81,10 @@ export function thirdPerson(scene,{world,actor,motor}){
     if(Math.abs(indoorMix-targetMix)<.002)indoorMix=targetMix;
     // Keep the user's chosen pitch even when a rail or desk clips the boom.
     // Never force a top-down angle to get a clear view of the avatar's feet.
-    const pitch=clamp(focus.rotation.x-(first?0:ride?.32:.235-.06*indoorMix),-1.4,first?1.35:.52);
+    // Briefly frame the hand and the head together. Retain the user's
+    // first-person setting, look controls, zoom and wall probes.
+    const patView=first&&pet?.fish?pet.reach:0;
+    const pitch=clamp(focus.rotation.x-(first?patView*.20:ride?.32:.235-.06*indoorMix),-1.4,first?1.35:.52);
     camera.rotation.set(pitch,bearing,0,'YXZ');
     boom.set(0,0,1).applyQuaternion(camera.quaternion);
     const base=root.position;
@@ -89,9 +93,9 @@ export function thirdPerson(scene,{world,actor,motor}){
     origin.copy(base);
     origin.y+=Math.min(eyeY,.905+.25*indoorMix);
     const bird=ride?.mount==='peacock';
-    const desired=zoom*(bird?2.11:ride?1.39:1)*(aspect<.9?(bird?1.31:1.16):1)*(1-.29*indoorMix);
-    let span=first?0:desired;
-    if(!first){
+    const desired=first?patView*(bird?4.8:aspect<.9?3.32:2.65):zoom*(bird?2.11:ride?1.39:1)*(aspect<.9?(bird?1.31:1.16):1)*(1-.29*indoorMix);
+    let span=desired;
+    if(desired>0){
        // A ray at the centre and one at each corner of the near plane. Stop
        // short of the first obstruction, including low ceilings and stair rails.
        const radius=clamp(aspect*.046,.06,.155);
@@ -157,7 +161,7 @@ export function thirdPerson(scene,{world,actor,motor}){
     easing=arm!==span||camera.fov!==targetFov||indoorMix!==targetMix||shoulder!==desiredSide;
     return camera
  }
- return {world,shadow,motor,reset,jump:motor.jump,view,m,root,camera,setAppearance:actor.setAppearance,
+ return {world,shadow,motor,reset,get character(){return actor.character},jump:motor.jump,view,m,root,camera,setAppearance:actor.setAppearance,
     get first(){return first},
     get cameraMoving(){return easing},
     toggleView(){
