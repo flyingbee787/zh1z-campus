@@ -1,0 +1,101 @@
+#examHint,#touchInteract,#examSheet{font-family:"Microsoft YaHei UI","PingFang SC",sans-serif}
+#examHint[hidden],#examSheet [hidden],body:not(.walking) :is(#examHint,#touchInteract),
+body:has(dialog[open],#liveCard:not([hidden]),#tourBox:not([hidden]),#touchMenu:not([hidden])) #examHint{display:none!important}
+#examHint svg,#touchInteract svg,#examSheet svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#examHint{position:fixed;z-index:3;pointer-events:none;left:50%;top:clamp(98px,26vh,255px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;
+ padding:9px 15px;background:#fffef6;color:#164846;border:1px solid #fff;border-radius:17px;box-shadow:0 5px 22px #08243e45;white-space:nowrap}
+#examHint:after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:9px solid transparent;border-top-color:#fffef6}
+#examHint strong{font-size:15px}
+#examHint svg{color:#167567}
+#examHint span{padding-left:10px;border-left:1px solid #c9dcd4;color:#43615b;font-size:13px}
+#examHint kbd{font:700 14px system-ui;display:inline-block;min-width:24px;line-height:22px;text-align:center;border-radius:6px;background:#0e675e;color:white;box-shadow:0 2px #114b47}
+body.touchMode .examKey,body:not(.touchMode) .examTap{display:none}
+#touchHud #touchInteract{
+ position:fixed;left:var(--leftEdge);bottom:calc(var(--bottomEdge) + var(--stickLift) + var(--stick) + 5px);
+ width:54px;height:54px;display:flex;z-index:4;align-items:center;justify-content:center;gap:2px;flex-direction:column;
+ border-radius:50%;padding:0;background:linear-gradient(#ffedab,#ffce50);border:2px solid #fff2bf;color:#473210;line-height:1.2;font-size:12px;font-weight:700;
+ touch-action:manipulation;box-shadow:0 0 0 4px #162c4259,0 4px 12px #11283940}
+#touchHud #touchInteract:disabled{background:#2034449c;color:#e0e8edba;border-color:#e0e8ed85;box-shadow:0 2px 9px #13273033}
+#touchHud #touchInteract:active:not(:disabled){transform:scale(.93)}
+.touchMode #touchStick.running span{left:36%}
+.touchMode #examHint{top:max(110px,22vh);padding:9px 12px}
+#examSheet{
+ --green:#00695e;--ink:#163a39;--pad:24px;--line:#dbe5e0;
+ width:min(520px,94vw);max-width:94vw;max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;
+ border-radius:20px;padding:0;border:0;color:var(--ink);background:#fcfcf7;box-shadow:0 20px 64px #00132359;scrollbar-width:thin;
+}
+#examSheet::backdrop{background:#071f2dac;backdrop-filter:blur(3px)}
+#examSheet :is(header,footer,#examTabs,#examGrade){display:flex;align-items:center}
+#examSheet header{padding:18px var(--pad);gap:13px;color:white;background-color:#0b5b54;
+ background-image:linear-gradient(105deg,#0b5b54 15%,transparent),linear-gradient(#fff1 1px,transparent 1px),linear-gradient(90deg,#fff1 1px,transparent 1px);
+ background-size:100% 100%,18px 18px,18px 18px}
+#examSheet .examBadge{flex:none;background:#ffdf90;color:#164940;width:43px;height:43px;display:grid;place-items:center;border-radius:12px;transform:rotate(-6deg)}
+#examSheet .examBadge svg{width:25px;height:25px}
+#examSheet h2{font-size:20px;line-height:1.45;margin:0;letter-spacing:.08em}
+#examRoom{font-size:12px;color:#d2eee5;margin-top:2px}
+#examSheet button{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;font-size:14px;line-height:1.4;font-weight:600;border-radius:10px}
+#examSheet button:focus-visible{outline:2px solid #e39d2b;outline-offset:1px}
+#examSheet #examClose{width:34px;height:34px;background:#ffffff24;color:white;margin-left:auto;font:24px/1 sans-serif;padding:0;border-radius:50%}
+#examTabs{padding:8px var(--pad);gap:8px;background:white;border-bottom:1px solid var(--line)}
+#examTabs button{flex:1;color:#59726e;padding:8px 3px}
+#examTabs button span{font:700 12px/1.5 system-ui;opacity:.8}
+#examTabs button[aria-pressed=true]{color:var(--green);background:#def2ec}
+#examTabs button.answered span{opacity:1;color:#008070}
+.examBody{padding:18px var(--pad) 20px}
+#examType{color:#546d66;font-size:13px;font-weight:600}
+#examQuestion{font-size:18px;line-height:1.65;margin:7px 0 17px;outline:0;min-height:3.3em}
+#examChoices{display:grid;gap:9px}
+#examChoices button{justify-content:flex-start;gap:12px;width:100%;background:white;border:1px solid #d3dfdb;color:#1d3d40;padding:9px 13px;font-size:16px;text-align:left;font-weight:500}
+#examChoices span{border-radius:8px;width:28px;height:28px;font:600 14px/28px system-ui;text-align:center;background:#eef4f2;color:#476562}
+@media(hover:hover){#examChoices button:hover{border-color:#79ac9f}}
+#examChoices button[aria-pressed=true]{background:#e6f6ee;border-color:#067868;box-shadow:inset 0 0 0 1px #067868;font-weight:600}
+#examChoices button[aria-pressed=true] span{background:var(--green);color:white}
+#examChoices button[aria-pressed=true]:after{content:"✓";margin-left:auto;color:var(--green);font-weight:bold}
+#examSheet footer{justify-content:space-between;padding:14px var(--pad);background:white;border-top:1px solid var(--line);gap:8px}
+#examCount{font-size:13px;color:#587269;font-variant-numeric:tabular-nums}
+#examSheet footer button{min-width:91px;background:#edf4f0;color:#21534a;padding:11px 14px}
+#examSheet footer .examAction{background:#00695e;color:white}
+#examSheet footer button:disabled{color:#879992;background:#edf1ef;cursor:default}
+#examGrade{justify-content:space-between;margin:16px var(--pad);gap:10px}
+#examScore{font-size:23px;color:#0b645a;outline:none}
+#examComment{color:#50645f;font-size:13px;margin-top:4px}
+.examSeal{color:#b74436;font:700 18px/1.4 serif;padding:5px;border:4px double;border-radius:8px;transform:rotate(-10deg);flex:none}
+#examReview{padding:0 var(--pad) 14px}
+#examReview article{padding:11px 0;border-top:1px dashed #bacdc4;font-size:14px}
+#examReview strong{color:#b34531}
+#examReview .correct strong{color:var(--green)}
+#examReview span{margin-left:12px;font-weight:600}
+#examReview p{margin:5px 0 0;line-height:1.65;color:#526966}
+@media(max-width:520px){
+ #examSheet{--pad:16px}
+ #examSheet header{padding-block:15px;gap:10px}
+ #examSheet h2{font-size:18px}
+ #examQuestion{font-size:16px}
+ #examSheet footer button{min-width:76px;padding:10px 12px}
+ #examChoices button{font-size:15px}
+ #examReview span{display:block;margin:5px 0 0}
+}
+@media(max-height:580px) and (min-width:530px){
+ #examSheet{--pad:16px;width:min(650px,95vw);border-radius:14px;max-height:97dvh}
+ #examSheet header{padding-block:7px;gap:9px}
+ #examSheet h2{font-size:17px}
+ #examRoom{margin:0}
+ #examSheet .examBadge{width:32px;height:32px;border-radius:8px}
+ #examTabs{padding-block:4px}
+ #examTabs button{padding-block:5px}
+ .examBody{padding-block:8px}
+ #examType{font-size:12px}
+ #examQuestion{font-size:16px;min-height:0;margin:5px 0 9px;line-height:1.48}
+ #examChoices{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #examChoices button{padding:6px 10px;font-size:15px}
+ #examSheet footer{padding-block:7px}
+ #examSheet footer button{padding-block:7px}
+ #examReview article{padding:6px 0}
+ #examReview p{margin-top:3px;line-height:1.35;font-size:13px}
+ #examGrade{margin-block:8px}
+ #examScore{font-size:19px}
+ #examReview{padding-bottom:7px}
+}
+#catHeart{position:fixed;z-index:4;pointer-events:none;width:34px;filter:drop-shadow(0 3px 5px #672a3045)}
+#catHeart svg{display:block;width:100%;fill:#f36b6d;stroke:white;stroke-width:1.8}
+body:has(dialog[open]) #catHeart{display:none}

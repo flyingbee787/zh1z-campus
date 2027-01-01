@@ -3,6 +3,7 @@
 import * as T from 'three';
 import {mountController} from './ride.js';
 import {makeLaugh} from './laugh-pose.js';
+import {petPose} from './petting.js';
 import {kickPose} from './kick-pose.js';
 import {tailor} from './uniform.js';
 import profileConfig from './player.json';
@@ -184,7 +185,10 @@ export function createFrog(compact=false){
  let laugh;
  const mount=mountController(root,compact);
  root.rotation.order='YXZ';
- function pose(phase,walk,run,air,velocity,squash,blink=0,laughTime=-1,kick=null,ride=null){
+ let wasPetting=false;
+ function pose(phase,walk,run,air,velocity,squash,blink=0,laughTime=-1,kick=null,ride=null,pet=null){
+    if(wasPetting)for(const {arm} of limbs){arm.scale.setScalar(1);arm.rotation.y=0}
+    wasPetting=!!pet?.bend;
     const cycle=sin(phase),lift=Math.abs(cycle);
     const hop=air?1:0;
     const bob=walk*(.006+.018*lift)+hop*.023-squash*.04;
@@ -213,7 +217,8 @@ export function createFrog(compact=false){
     }
     if(laughTime>=0&&!laugh)laugh=makeLaugh(root,compact);
     laugh?.(laughTime)
-    if(kick&&laughTime<0&&!ride)kickPose(body,limbs,kick);
+    if(kick&&laughTime<0&&!ride)kickPose(body,limbs,kick);;
+    if(pet&&pet.bend)petPose(body,limbs,null,pet)
     const bird=mount(ride);
     root.rotation.x=ride?.pitch||0;root.rotation.z=ride?.bank||0;
     if(!ride)return;

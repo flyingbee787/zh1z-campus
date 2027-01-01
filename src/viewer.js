@@ -9,11 +9,13 @@ import {createAvatar} from './characters.js';
 import {startLive} from './live.js';
 import {loadPublicMap} from './map-cache.js';
 import {campusName,mapLabels,girlsNorth,girlsSouth,girlsWing} from './campus-names.js';
+import {petController} from './petting.js';
+import {classroomExam} from './exam.js';
 import {phoneControls} from './mobile.js';
 import {mouseLook} from './mouse-look.js';
 import {instantCamera} from './instant.js';
 import {laughControl} from './laugh-control.js';
-let drawLive,mobile;
+let drawLive,mobile,exam;
 import {surfaces} from './surfaces.js';
 import playerConfig from './player.json';
 import {mapSpec,toWorld,toMap} from './campus-data.js';
@@ -288,7 +290,7 @@ function noteTurn(radians){
  clearTimeout(turnTimer)
  turnTimer=setTimeout(()=>scheduleView(false),205)
 }
-const updateCats=campusCatsView(scene,scheduleView);
+const updateCats=campusCatsView(scene,scheduleView),petting=petController();
 function redraw(moving=false){
  if(!visibleSet||inLayout||graphics.paused)return;
  cancelWaterFrame();
@@ -298,7 +300,7 @@ function redraw(moving=false){
  drawLive?.applyLocalLook();
  if(visit)player.world.setTrees(trees);
  const kick=visit&&!player.m.riding&&drawLive?.kickPose();
- const follow=visit?player.view(visit,fly,night,player.laughSince,drawLive?.onPitch(),kick,mountName,levelFor(quality.light)):camera;
+ const follow=visit?player.view(visit,fly,night,player.laughSince,drawLive?.onPitch(),kick,mountName,levelFor(quality.light),petting.active):camera;
  const lens=photo.active?photo.camera:follow;
  if(photo.active){
     player.root.visible=!photo.hideSelf;
@@ -309,7 +311,7 @@ function redraw(moving=false){
     const next=player.first?'第三人称':'第一人称';
     if(mode.textContent!==next){
        mode.textContent=next;
-       mode.title='切换至'+next+' (C)'
+       mode.title='切换至'+next+' (X)'
     }
     if(player.cameraMoving||player.laughSince!=null||kick)scheduleView()
  }
@@ -329,6 +331,8 @@ function redraw(moving=false){
  sky.position.copy(lens.position);
  const transit=passingBy();
  const nearbyCat=updateCats(lens,night,section||document.hidden||transit);
+ exam?.update();
+ petting.feedback(lens);
  const turning=camera===fly&&!photo.active&&!section&&!picked&&colored&&performance.now()<turnUntil
  const hopping=visibleSet(lens,section,quality.reduced&&moving&&!photo.active,visit?player.root:null,{
     normalView:!photo.active&&!picked&&colored,
@@ -627,12 +631,13 @@ webgl.domElement.addEventListener('pointerup',e=>{
     picked=a;a.traverse(o=>{if(o.isMesh)o.material.emissive.set(0x126d64)});
     const box=el('info');box.replaceChildren();
     const sourceName=m.name||a.name;
+    const four=(m.wing||sourceName)===girlsFour.name;
     const title=document.createElement('strong');title.textContent=sourceName==='至美楼'?girlsWing(-hit.point.z):campusName(sourceName);box.append(title);
     const siteIndex=walk.cores.findIndex(c=>c.facility&&sourceName.startsWith(c.name));
     const access=walk.cores[siteIndex];
     const landmark=/疯狂水世界/.test(title.textContent)?'market':/架空停车/.test(title.textContent)?'parking':/^东门/.test(title.textContent)?'east':null;
-    const src=landmark?(landmark==='market'?'按照片推绘门面，招牌和瓶装水陈列为创作布置':'按实拍和标注推绘，尺寸为估算'):access?(access.k===940?'窗带参考航拍，七个停靠层与内部折返梯为推绘':isVenue(access)?'外观参考全景照片，内部布局和尺寸为示意':access.theater?'孔雀园正门与一饭侧拱门由内通道相连。后厅楼梯通往二楼后排，前厅楼梯可上屋顶':access.facility==='hall'?'外观参考航拍，桌椅、档口与梯段按示意布置':'楼梯通往屋顶，笃行楼三层可到露台'):m.sleep_bays?'可进入寝室 · 分间、床位及楼梯位置为示意':m.classroom_bays?'外廊与教室按照片推绘，办公室与座位布局为示意':/女生[四五六]栋宿舍/.test(title.textContent)?'层数按校方航拍中的相对高度估计':/门楼|内院外廊|男生[一二三]栋宿舍/.test(title.textContent)?'低门楼按 720 云与同型楼推绘':/棚下|排球场|篮球棚|张拉膜/.test(title.textContent)?'场地用途已核，划线数量与尺寸为估计':/石台|跨水/.test(title.textContent)?'参照池岸实拍及学校导览图，桥形为推绘':m.osm?'参考 OSM 图形　·　记录更新于 '+String(m.source_date).slice(0,4)+' 年':'依据校方资料推绘';
-    box.append(document.createTextNode(src+(m.levels?'　·　'+(m.levels_estimated?'估计 ':'地图标注 ')+m.levels+' 层':'')));
+    const src=four?'共 '+girlsFour.n+' 层（据在校生反馈）　·　寝室分间和床位为示意':landmark?(landmark==='market'?'按照片推绘门面，招牌和瓶装水陈列为创作布置':'按实拍和标注推绘，尺寸为估算'):access?(access.k===940?'窗带参考航拍，七个停靠层与内部折返梯为推绘':isVenue(access)?'外观参考全景照片，内部布局和尺寸为示意':access.theater?'孔雀园正门与一饭侧拱门由内通道相连。后厅楼梯通往二楼后排，前厅楼梯可上屋顶':access.facility==='hall'?'外观参考航拍，桌椅、档口与梯段按示意布置':'楼梯通往屋顶，笃行楼三层可到露台'):m.sleep_bays?'可进入寝室 · 分间、床位及楼梯位置为示意':m.classroom_bays?'外廊与教室按照片推绘，办公室与座位布局为示意':/女生[五六]栋宿舍/.test(title.textContent)?'层数按校方航拍中的相对高度估计':/门楼|内院外廊|男生[一二三]栋宿舍/.test(title.textContent)?'低门楼按 720 云与同型楼推绘':/棚下|排球场|篮球棚|张拉膜/.test(title.textContent)?'场地用途已核，划线数量与尺寸为估计':/石台|跨水/.test(title.textContent)?'参照池岸实拍及学校导览图，桥形为推绘':m.osm?'参考 OSM 图形　·　记录更新于 '+String(m.source_date).slice(0,4)+' 年':'依据校方资料推绘';
+    box.append(document.createTextNode(src+(!four&&m.levels?'　·　'+(m.levels_estimated?'估计 ':'地图标注 ')+m.levels+' 层':'')));
     const place=labels.find(l=>l.scene&&l.name===(m.name||a.name)) || labels.find(l=>l.scene&&(m.name||a.name).startsWith(l.name+' ·'));
     if(place){
       const link=document.createElement('a');link.href='https://www.720yun.com/t/40vkcl2mrpw?scene_id='+place.scene;
@@ -649,10 +654,10 @@ webgl.domElement.addEventListener('pointerup',e=>{
       const ref=document.createElement('a');ref.textContent='校方 2026 年实景照片 ↗';ref.href='https://zhdyzx.cn/?q=node/18142';
       ref.target='_blank';ref.rel='noopener';ref.style.cssText='display:block;color:#006861;margin-top:4px';box.append(ref)
     }
-    if(landmark){
-       const link=document.createElement('button');link.textContent=landmark==='market'?'步行进店':'到这里步行';
+    if(landmark||four){
+       const link=document.createElement('button');link.textContent=four?'去 '+girlsFour.n+' 楼走廊':landmark==='market'?'步行进店':'到这里步行';
        link.style.cssText='display:block;background:#00685e;color:white;margin-top:9px;padding:7px 12px';
-       link.onclick=()=>teleport(landmark);box.append(link)
+       link.onclick=()=>teleport(four?'girlsFourTop':landmark);box.append(link)
     }
     if(access){
        const start=document.createElement('button');
@@ -671,9 +676,10 @@ const canvas=webgl.domElement, held=new Set(), pad=new Map();
 let beforeFlight=0,drag=null,raf=0,last=0,hasMoved=false;
 const mouse=mouseLook(canvas,()=>!mobile&&model&&camera===fly&&!drag&&!el('cover'),rotateView);
 const movement=['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
-function halt(){
+function halt({keepPet=false,keepLook=false}={}){
+ if(!keepPet)petting.stop();
  drawLive?.cancelKick?.();
- mouse.release();
+ if(!keepLook)mouse.release();
  laughter.release();
  mobile?.reset();
  held.clear();pad.clear();drag=null;down=null;
@@ -687,11 +693,23 @@ const photo=instantCamera(webgl,scene,{
    if(!visit||el('cover')||document.querySelector('dialog[open]'))return;
    mobile?.close();
    if(visit.guide)manualTakeover();
-   halt();
-   if(player.settling())startMoving();
+   halt({keepPet:true});
+   if(petting.active||player.settling())startMoving();
    return player
  },
  redraw,scheduleView
+});
+exam=classroomExam({
+ rooms,
+ position:()=>visit?feet():null,
+ eligible:()=>visit&&!player.m.riding&&!player.m.air&&!photo.active&&!petting.active,
+ nearby:()=>updateCats.nearby(player),
+ pet(cat){petting.start(cat,player,fly);startMoving()},
+ prepare(keepLook){
+    if(visit.guide)manualTakeover();
+    mobile?.close();showNav(false);halt({keepLook})
+ },
+ resume(){if(visit&&player.settling())startMoving()}
 });
 const stairPick=el('stairPick');
 stairPick.append(new Option('校园室外','campus'));
@@ -905,13 +923,27 @@ function quickStop(id,title,run){
  if(!publicTour)jumpList.add(new Option(title,id))
 }
 // Visit points are local preview shortcuts, separate from the six map spawns.
+const girlsFour=stops.get('b207');
+const girlsFourTopLabel='女生四栋 · '+girlsFour.n+' 楼走廊';
+quickStop('girlsFourTop',girlsFourTopLabel,()=>{
+ const level=girlsFour.n-1;
+ selectWalk(walk.cores.indexOf(girlsFour),level);
+ const landing=visit.g.targets[level];
+ walkPosition(landing);
+ fly.lookAt(point([...walk.lanes[girlsFour.k][0].at(-1),landing[2]+eye]));
+ if(!player.first)player.toggleView();
+ toLevel.value=String(level);destinationOptions(false);toPlace.value='';
+ visit.place=girlsFourTopLabel;
+ walkHud();redraw()
+});
 for(const [id,route] of Object.entries(catStops)){
  const [x,y,z]=route.view;
  quickStop(id,route.label,()=>{
     const area={catGarden:'garden',catDining:'dining',catCanteen:'canteen',catPeacock:'peacock'}[id];
+    updateCats.wait(id);
     const {x:a,y:h,z:c}=updateCats.position(id);
     startAt([x,-z,y],[a+(id==='catDining'&&a< -44 ? .88 : 0),-c,h+.17],route.label,area==='peacock'?'p'+penStop:starts.get(area).dest);
-    if(!player.first)player.toggleView();
+    if(player.first)player.toggleView();
     redraw()
  })
 }
@@ -968,6 +1000,14 @@ function enterGymWing(room){
  toPlace.value='bay'+visit.g.bays[level].indexOf(room);
  walkHud();redraw()
 }
+// Classroom shortcut. Ordinary campus spawns are unchanged.
+registerStart('exam',()=>{
+ const room=rooms.find(r=>r.block===65&&r.floor===1&&r.kind==='classroom');
+ selectWalk(walk.cores.findIndex(c=>c.k===room.block),0);
+ walkPosition(room.inside.at(-1));fly.lookAt(point(room.aim));
+ visit.place='立德楼① · 一楼教室';toLevel.value='0';destinationOptions(false);toPlace.value='bay0';
+ walkHud();redraw()
+});
 const houdeStops={hd2Lecture:'lecture',hd2Class:'classroom',hd2Storage:'storage',hd2Tea:'pantry'};
 for(const [id,kind] of Object.entries(houdeStops)){
  const room=rooms.find(r=>r.wingBounds&&r.floor===3&&r.kind===kind);
@@ -1037,6 +1077,7 @@ function stopInside(points,r){
  points[points.length-1]=walk.pt(entry,0,-1.05)
 }
 function campusGuide(){
+ if(petting.active)return;
  const w=visit;if(!w||player.m.air)return;
  w.bridgeDemo=null;
  if(w.guide)manualTakeover();
@@ -1233,6 +1274,7 @@ function viewWalk(p,dt){
  fly.quaternion.copy(q).slerp(targetQ,1-Math.exp(-dt*9))
 }
 function autoWalk(action){
+ if(petting.active)return;
  const w=visit,c=w.core;if(w.guide||player.m.air)return;
  if(!c){
     const trip=shopNext(w);
@@ -1347,6 +1389,7 @@ function broomUI(on){
  if(mobile)el('touchStick').querySelector('span').textContent=on?'加速':'奔跑'
 }
 function toggleBroom(){
+ if(petting.active)return;
  if(!visit||el('cover')||document.querySelector('dialog[open]'))return;
  const on=!player.m.riding;
  laughter.release();drawLive?.cancelKick?.();
@@ -1361,7 +1404,7 @@ function toggleBroom(){
 }
 el('broom').onclick=()=>{el('broom').blur();toggleBroom()};
 const laughter=laughControl(
- ()=>!!visit&&!player.m.riding&&!player.m.air&&!document.hidden&&!el('cover')&&!el('rotateTip')?.matches(':not([hidden])'),
+ ()=>!!visit&&!petting.active&&!exam.sheet.open&&!photo.active&&!player.m.riding&&!player.m.air&&!document.hidden&&!el('cover')&&!el('rotateTip')?.matches(':not([hidden])'),
  on=>{
     if(!player)return;
     if(on){
@@ -1373,11 +1416,13 @@ const laughter=laughControl(
     scheduleView()
  });
 function jump(){
+ if(petting.active)return;
  if(!visit||player.m.air)return;
  laughter.release();
  manualTakeover();player.jump();startMoving()
 }
 function restart(){
+ if(petting.active)return;
  if(!visit)return;
  teleport(lastJump)
 }
@@ -1512,6 +1557,18 @@ function tick(now){
  if(stick?.y)delta.y=stick.y;
  if(visit){
    delta.y=0;
+   if(petting.active){
+     if(player.m.air||player.m.riding||visit.guide)petting.stop();
+     else{
+        // Only the automatic last step to the cat can move the avatar.
+        // Look and instant-camera input are handled independently.
+        delta.set(0,0,0);
+        petting.step(player,delta,dt,photo.active);
+        moveVisitor(delta,dt);
+        if(!raf&&(petting.active||player.settling()||analog||movement.some(k=>held.has(k))||pad.size))raf=requestAnimationFrame(tick);
+        return
+     }
+   }
    if(player.m.riding){
      player.m.clearance=mountName==='peacock'?1.12:.08;
      const power=analog?stick.power:1;
@@ -1553,8 +1610,9 @@ document.addEventListener('visibilitychange',()=>{
  }
 });
 window.addEventListener('keydown',e=>{
- if(festival.open||!model||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable]')||e.isComposing)return;
+ if(festival.open||exam.sheet.open||!model||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable]')||e.isComposing)return;
  if(visit&&e.code==='KeyI'&&!e.repeat){e.preventDefault();photo.open();return}
+ if(petting.active&&(movement.includes(e.code)||['Space','KeyR','KeyF'].includes(e.code))){e.preventDefault();return}
  if(visit&&player.m.riding&&(e.code==='Space'||e.code==='KeyE')){
     e.preventDefault();held.add(e.code);startMoving();return
  }
@@ -1568,10 +1626,15 @@ window.addEventListener('keydown',e=>{
     }
     return
  }
- if(visit&&e.code==='KeyC'&&!e.repeat){perspective();return}
+ if(visit&&e.code==='KeyC'){
+    if(!e.repeat&&el('liveCard')?.hidden!==false)exam.interact();
+    return
+ }
+ if(visit&&e.code==='KeyX'&&!e.repeat){perspective();return}
  if(e.code==='KeyN'&&!e.repeat){setNight(!night);return}
  if(e.code==='KeyP'&&!e.repeat){performancePanel();return}
  if(e.code==='Escape'){
+  if(petting.active){petting.stop();redraw();return}
   if(extras.open){extras.open=false;return}
   if(section){restoreCampus();frame(0)}else if(camera===fly)setFlying(false);else{unpick();redraw()}
  }else if(e.code==='KeyF'&&!e.repeat){e.preventDefault();if(visit)toggleBroom();else setFlying(camera!==fly)}
@@ -1662,7 +1725,7 @@ async function start(){
  scene.add(s);webgl.shadowMap.needsUpdate=true;inLayout=true;size();
  function openPreset(){
  const key=location.hash.slice(1)||document.body.dataset.start;
- if(Object.hasOwn(houdeStops,key)||artsStops.some(([id])=>id===key)||['newyear','newyearSpring','christmas','lookout','badminton','archTop','palmStair','palmTop','plazaLink','westClass1','westClass2','westClass3','eastRoom1','eastRoom2','eastRoom3'].includes(key)){teleport(key);return}
+ if(key==='exam'||Object.hasOwn(catStops,key)||Object.hasOwn(houdeStops,key)||artsStops.some(([id])=>id===key)||['newyear','newyearSpring','christmas','lookout','badminton','archTop','palmStair','palmTop','plazaLink','westClass1','westClass2','westClass3','eastRoom1','eastRoom2','eastRoom3'].includes(key)){teleport(key);return}
  if(document.body.dataset.sport){
     if(['football','practiceBlue','practiceOrange'].includes(key)){teleport(key);return}
  }
@@ -1893,6 +1956,7 @@ async function start(){
     teleport(revision);return
  }
  const roadViews = {
+    plazaEast: [[-76.12,-157.49,.096], [-65.1,-156.06,.6], '胜券广场 · 环廊东口'],
     hallNorth: [[-125.38734, -172.71003, 0.09], [-125.61301, -186.75209, 3.4], "报告厅 · 北门"],
     hallSeats: [[-131.48136, -193.72589, 1.85], [-117.55338, -198.11252, 3.11], "报告厅 · 观众席"],
     hallStage: [[-117.07033, -197.84893, 1.021], [-136.59979, -197.99403, 3.336], "报告厅 · 主席台"],
@@ -1926,7 +1990,7 @@ async function start(){
           selectWalk(walk.cores.findIndex(c=>c.k===(revision==='gymFloor'?17:219)));
           walkPosition(p);fly.lookAt(point(look));visit.place=label;walkHud();redraw()
        }else{
-          const targets={hallNorth:'p46',hallSeats:'p47',hallStage:'p48',hallEast:'p49',loveZHYZ:'b64',gardenFire:'b219',duxSouth:'b219',duxNorth:'b35',museumBend:'b38',gardenWest:'b209',xianLane:'b208',sportsLane:'b36'};
+          const targets={plazaEast:'p2',hallNorth:'p46',hallSeats:'p47',hallStage:'p48',hallEast:'p49',loveZHYZ:'b64',gardenFire:'b219',duxSouth:'b219',duxNorth:'b35',museumBend:'b38',gardenWest:'b209',xianLane:'b208',sportsLane:'b36'};
           startAt(...roadViews[revision],targets[revision] || 'b17')
        }
        if(!player.first)player.toggleView()
@@ -2118,7 +2182,7 @@ async function start(){
  if(matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){
     mobile=phoneControls({
        canvas,start:startMoving,jump,stop(){
-          halt();if(visit&&(visit.guide||player.settling()))startMoving()
+          halt({keepPet:true});if(visit&&(petting.active||visit.guide||player.settling()))startMoving()
        },closeNav:()=>showNav(false),
        look(dx,dy){
           if(visit?.guide)manualTakeover();
@@ -2133,8 +2197,10 @@ async function start(){
           else{fly.translateZ(change*Math.max(5,fly.position.y));updateFlight(true,true)}
        }
     });
+    exam.onTouch();
     if(visit){showNav(false);walkHud()}
  }
+ exam.update();
 }
 const slowTimer=setTimeout(()=>{
  if(cover.isConnected&&el('retry').textContent!=='继续下载')el('loadHelp').hidden=false
