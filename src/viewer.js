@@ -9,6 +9,7 @@ import {createAvatar} from './characters.js';
 import {startLive} from './live.js';
 import {loadPublicMap} from './map-cache.js';
 import {campusName,mapLabels,girlsNorth,girlsSouth,girlsWing} from './campus-names.js';
+import {pondEncounter} from './pond.js';
 import {petController} from './petting.js';
 import {classroomExam} from './exam.js';
 import {phoneControls} from './mobile.js';
@@ -291,6 +292,8 @@ function noteTurn(radians){
  turnTimer=setTimeout(()=>scheduleView(false),205)
 }
 const updateCats=campusCatsView(scene,scheduleView),petting=petController();
+const pond=pondEncounter(scene,scheduleView);
+let pondTimer=0;
 function redraw(moving=false){
  if(!visibleSet||inLayout||graphics.paused)return;
  cancelWaterFrame();
@@ -299,8 +302,9 @@ function redraw(moving=false){
  sky.visible=camera===fly;scene.fog=sky.visible?mist:null;
  drawLive?.applyLocalLook();
  if(visit)player.world.setTrees(trees);
+ pond.update(visit?player:null,visibleSet.water.garden,photo.active);
  const kick=visit&&!player.m.riding&&drawLive?.kickPose();
- const follow=visit?player.view(visit,fly,night,player.laughSince,drawLive?.onPitch(),kick,mountName,levelFor(quality.light),petting.active):camera;
+ const follow=visit?player.view(visit,fly,night,player.laughSince,drawLive?.onPitch(),kick,mountName,levelFor(quality.light),petting.active||pond.pose):camera;
  const lens=photo.active?photo.camera:follow;
  if(photo.active){
     player.root.visible=!photo.hideSelf;
@@ -333,6 +337,7 @@ function redraw(moving=false){
  const nearbyCat=updateCats(lens,night,section||document.hidden||transit);
  exam?.update();
  petting.feedback(lens);
+ pond.feedback(lens);
  const turning=camera===fly&&!photo.active&&!section&&!picked&&colored&&performance.now()<turnUntil
  const hopping=visibleSet(lens,section,quality.reduced&&moving&&!photo.active,visit?player.root:null,{
     normalView:!photo.active&&!picked&&colored,
@@ -342,7 +347,10 @@ function redraw(moving=false){
  });
  visibleSet.water.render(lens,photo.active?photo:null);
  stats(moving);
- if((hopping||nearbyCat)&&!raf&&!document.hidden)scheduleView(false);
+ if((hopping||nearbyCat||pond.locked)&&!raf&&!document.hidden)scheduleView(false);
+ if(pond.active&&!pondTimer&&!raf&&!document.hidden){
+    pondTimer=setTimeout(()=>{pondTimer=0;if(pond.active&&!raf&&!document.hidden)scheduleView(false)},40)
+ }
  scheduleWaterFrame();
  if(section){
    for(const {el,node} of section.marks||[]){
@@ -702,6 +710,11 @@ const photo=instantCamera(webgl,scene,{
 exam=classroomExam({
  rooms,
  position:()=>visit?feet():null,
+ pond:{
+    get action(){return pond.action},
+    ready:()=>visit&&(!player.m.air||player.m.riding)&&!photo.active&&!petting.active,
+    start(){pond.interact(player,fly);if(player.settling())startMoving()}
+ },
  eligible:()=>visit&&!player.m.riding&&!player.m.air&&!photo.active&&!petting.active,
  nearby:()=>updateCats.nearby(player),
  pet(cat){petting.start(cat,player,fly);startMoving()},
@@ -1000,6 +1013,9 @@ function enterGymWing(room){
  toPlace.value='bay'+visit.g.bays[level].indexOf(room);
  walkHud();redraw()
 }
+registerStart('pondFish',()=>{
+ startAt([-114,7,.331],[-102,11,1.64],'耕读园 · 西池',starts.get('garden').dest)
+});
 // Classroom shortcut. Ordinary campus spawns are unchanged.
 registerStart('exam',()=>{
  const room=rooms.find(r=>r.block===65&&r.floor===1&&r.kind==='classroom');
@@ -1229,6 +1245,7 @@ function walkHud(){
 }
 function endWalk(){
  if(!visit)return;
+ pond.reset();
  photo.close(false);
  mobile?.close();
  broomUI(false);player.reset();showNav(false);toggle('fastWalk',false);document.body.classList.remove('outdoors');halt();visit=null;document.body.classList.remove('walking');groundHeight=grade();
@@ -1389,7 +1406,7 @@ function broomUI(on){
  if(mobile)el('touchStick').querySelector('span').textContent=on?'加速':'奔跑'
 }
 function toggleBroom(){
- if(petting.active)return;
+ if(petting.active||pond.locked)return;
  if(!visit||el('cover')||document.querySelector('dialog[open]'))return;
  const on=!player.m.riding;
  laughter.release();drawLive?.cancelKick?.();
@@ -1404,7 +1421,7 @@ function toggleBroom(){
 }
 el('broom').onclick=()=>{el('broom').blur();toggleBroom()};
 const laughter=laughControl(
- ()=>!!visit&&!petting.active&&!exam.sheet.open&&!photo.active&&!player.m.riding&&!player.m.air&&!document.hidden&&!el('cover')&&!el('rotateTip')?.matches(':not([hidden])'),
+ ()=>!!visit&&!petting.active&&!pond.locked&&!exam.sheet.open&&!photo.active&&!player.m.riding&&!player.m.air&&!document.hidden&&!el('cover')&&!el('rotateTip')?.matches(':not([hidden])'),
  on=>{
     if(!player)return;
     if(on){
@@ -1416,7 +1433,7 @@ const laughter=laughControl(
     scheduleView()
  });
 function jump(){
- if(petting.active)return;
+ if(petting.active||pond.locked)return;
  if(!visit||player.m.air)return;
  laughter.release();
  manualTakeover();player.jump();startMoving()
@@ -1557,6 +1574,11 @@ function tick(now){
  if(stick?.y)delta.y=stick.y;
  if(visit){
    delta.y=0;
+   if(pond.locked){
+     redraw();
+     if(!raf&&(pond.locked||player.settling()||analog||movement.some(k=>held.has(k))||pad.size))raf=requestAnimationFrame(tick);
+     return
+   }
    if(petting.active){
      if(player.m.air||player.m.riding||visit.guide)petting.stop();
      else{
@@ -1603,6 +1625,7 @@ el('fly').onclick=()=>setFlying(camera!==fly);
 window.addEventListener('blur',halt);
 window.addEventListener('focus',()=>{if(visit&&(visit.guide||player.settling()))startMoving()});
 document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)pond.reset();
  halt();cancelWaterFrame();quality.pause();
  if(!document.hidden){
     quality.resize();scheduleView(false);
@@ -1612,7 +1635,7 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('keydown',e=>{
  if(festival.open||exam.sheet.open||!model||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable]')||e.isComposing)return;
  if(visit&&e.code==='KeyI'&&!e.repeat){e.preventDefault();photo.open();return}
- if(petting.active&&(movement.includes(e.code)||['Space','KeyR','KeyF'].includes(e.code))){e.preventDefault();return}
+ if((pond.locked||petting.active)&&(movement.includes(e.code)||['Space','KeyR','KeyF'].includes(e.code))){e.preventDefault();return}
  if(visit&&player.m.riding&&(e.code==='Space'||e.code==='KeyE')){
     e.preventDefault();held.add(e.code);startMoving();return
  }
@@ -1634,6 +1657,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyN'&&!e.repeat){setNight(!night);return}
  if(e.code==='KeyP'&&!e.repeat){performancePanel();return}
  if(e.code==='Escape'){
+  if(pond.active){pond.reset();redraw();return}
   if(petting.active){petting.stop();redraw();return}
   if(extras.open){extras.open=false;return}
   if(section){restoreCampus();frame(0)}else if(camera===fly)setFlying(false);else{unpick();redraw()}
@@ -1725,7 +1749,7 @@ async function start(){
  scene.add(s);webgl.shadowMap.needsUpdate=true;inLayout=true;size();
  function openPreset(){
  const key=location.hash.slice(1)||document.body.dataset.start;
- if(key==='exam'||Object.hasOwn(catStops,key)||Object.hasOwn(houdeStops,key)||artsStops.some(([id])=>id===key)||['newyear','newyearSpring','christmas','lookout','badminton','archTop','palmStair','palmTop','plazaLink','westClass1','westClass2','westClass3','eastRoom1','eastRoom2','eastRoom3'].includes(key)){teleport(key);return}
+ if(key==='pondFish'||key==='exam'||Object.hasOwn(catStops,key)||Object.hasOwn(houdeStops,key)||artsStops.some(([id])=>id===key)||['newyear','newyearSpring','christmas','lookout','badminton','archTop','palmStair','palmTop','plazaLink','westClass1','westClass2','westClass3','eastRoom1','eastRoom2','eastRoom3'].includes(key)){teleport(key);return}
  if(document.body.dataset.sport){
     if(['football','practiceBlue','practiceOrange'].includes(key)){teleport(key);return}
  }

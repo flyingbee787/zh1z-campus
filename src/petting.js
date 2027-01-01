@@ -33,6 +33,25 @@ export function petPose(body,limbs,head,pet){
  }
 }
 
+// A hovering partner can meet the hand at shoulder height. Keep the leg
+// and saddle poses intact while the hand strokes across her headband.
+export function fishPose(limbs,pet){
+ if(!pet?.reach)return;
+ const {side,reach,head,wave,angle}=pet;
+ const {arm,wrist}=limbs.find(l=>l.s===side);
+ contact.copy(head);
+ contact.x+=Math.cos(angle)*.077*wave;
+ contact.z-=Math.sin(angle)*.077*wave;
+ contact.y+=.024;
+ arm.parent.worldToLocal(contact).sub(arm.position);
+ from.copy(wrist.position);
+ const scale=T.MathUtils.clamp(contact.length()/from.length(),.88,1.19);
+ turn.setFromUnitVectors(from.normalize(),contact.normalize());
+ arm.quaternion.slerp(turn,reach);
+ arm.scale.setScalar(1+(scale-1)*reach);
+ wrist.rotation.x+=(-arm.rotation.x-.34)*reach
+}
+
 export function petController(){
  let active=null;
  const heart=document.createElement('div');

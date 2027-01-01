@@ -30,7 +30,7 @@ const model=fs.readFileSync(path.join(__dirname,'../output',spec.geometry));
 const winterFiles=require('./snow.cjs')(model);
 const js=esbuild.buildSync({
  entryPoints:[path.join(__dirname,'viewer.js')],nodePaths:[path.join(__dirname,'../work/node_modules')],
- bundle:true,minify:true,write:false,charset:'utf8',legalComments:'inline',
+ bundle:true,minify:true,write:false,charset:'utf8',legalComments:'inline',loader:{'.webp':'dataurl','.wav':'binary'},
  define:{winterFiles:JSON.stringify(winterFiles),campusCats:JSON.stringify(cats),campusBirdFiles:JSON.stringify(birdFiles),niulaiVoice:JSON.stringify(voice),campusPlan:JSON.stringify(plan),border:JSON.stringify(JSON.parse(read('site.json')).ways['34'].points)}
 }).outputFiles[0].text;
 const expected=require('../assets/campus.map.json');

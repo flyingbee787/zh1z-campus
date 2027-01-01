@@ -4,7 +4,7 @@ import player from './player.json';
 import {addFace} from './niulai-face.js';
 import {callTime,vowel} from './niulai-call.js';
 import {coatTexture,combCoat,fuzz,grid,height,loft,profile,smooth} from './niulai-mesh.js';
-import {petPose} from './petting.js';
+import {petPose,fishPose} from './petting.js';
 import {kickPose} from './kick-pose.js';
 import {cutShirt,sleeveUV,trouserUV,uniformTexture} from './uniform.js';
 
@@ -251,7 +251,7 @@ export function createNiulai(compact=false){
  let wasPetting=false;
  function pose(phase,walk,run,air,velocity,squash,blink=0,voiceTime=-1,kick=null,ride=null,pet=null){
     if(wasPetting)for(const {arm} of limbs){arm.scale.setScalar(1);arm.rotation.y=0}
-    wasPetting=!!pet?.bend;
+    wasPetting=!!(pet?.bend||pet?.reach);
     root.rotation.set(ride?.pitch||0,0,ride?.bank||0);
     const bird=mount(ride);
     if(ride){
@@ -272,6 +272,7 @@ export function createNiulai(compact=false){
           arm.rotation.set(-.87-.34*speed-s*.048,0,-s*.94);
           wrist.rotation.set(.27,0,s*.43)
        }
+       if(pet?.fish)fishPose(limbs,pet);
        return
     }
     const cycle=sin(phase),stride=cycle*walk,hop=Number(air);
@@ -299,6 +300,7 @@ export function createNiulai(compact=false){
        wrist.rotation.z=-s*(.12+.28*reach)
     }
     if(kick&&!calling)kickPose(body,limbs,kick);
+    if(pet?.fish&&!ride)fishPose(limbs,pet);
     if(pet&&pet.bend)petPose(body,limbs,head,pet)
  }
  tint(0xff813b,'');light(false);pose(0,0,0,false,0,0);

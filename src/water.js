@@ -328,6 +328,6 @@ export function campusWater(renderer,scene,coarse){
     }
     cached=previous=null;reflectionFailed=false
  });
- return {register,has:mesh=>registered.has(mesh),finish,refreshMarks,before,
+ return {get garden(){return entries.find(e=>e.id==='garden')},register,has:mesh=>registered.has(mesh),finish,refreshMarks,before,
     render,waiting:()=>needsRecovery||queryWaiting(),wantsFrame,interval:coarse?1000/15:1000/24}
 }

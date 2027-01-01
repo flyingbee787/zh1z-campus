@@ -99,3 +99,8 @@ body.touchMode .examKey,body:not(.touchMode) .examTap{display:none}
 #catHeart{position:fixed;z-index:4;pointer-events:none;width:34px;filter:drop-shadow(0 3px 5px #672a3045)}
 #catHeart svg{display:block;width:100%;fill:#f36b6d;stroke:white;stroke-width:1.8}
 body:has(dialog[open]) #catHeart{display:none}
+#pondVoice{position:fixed;z-index:3;pointer-events:none;white-space:nowrap;transform:translate(-50%,-100%);
+ padding:7px 13px;border:1px solid #c4eefb;border-radius:15px;background:#142748e8;color:#fff;
+ box-shadow:0 3px 12px #07162e40;font:600 15px/1.4 "Microsoft YaHei UI","PingFang SC",sans-serif}
+#pondVoice::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#142748}
+body:has(dialog[open],#liveCard:not([hidden])) #pondVoice{display:none}

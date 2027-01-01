@@ -42,7 +42,7 @@ const letters='ABCD';
 const book=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 .6M5 13l4 .6M15 9.6l4-.6M15 13.6l4-.6"/></svg>`;
 const pencil=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6M8 16l1-4L19 2l3 3-10 10zM16 5l3 3"/></svg>`;
 
-export function classroomExam({rooms,position,prepare,resume,nearby,eligible,pet}){
+export function classroomExam({rooms,position,prepare,resume,nearby,eligible,pet,pond}){
  const $=id=>document.getElementById(id);
  const locate=classroomLookup(rooms);
  const hint=document.createElement('div'),sheet=document.createElement('dialog');
@@ -146,8 +146,9 @@ export function classroomExam({rooms,position,prepare,resume,nearby,eligible,pet
        e.preventDefault();if(!e.repeat)next()
     }
  });
- let cat=null,can=false,timer,visibleUntil=0,lastTarget=null;
+ let fish=null,cat=null,can=false,timer,visibleUntil=0,lastTarget=null;
  const title=hint.querySelector('strong'),mobileHint=hint.querySelector('.examTap');
+ const ripple='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14q2.5-3 5 0t5 0 5 0 5 0M2 19q2.5-3 5 0t5 0 5 0 5 0M12 2C10 5 9 6 9 8a3 3 0 0 0 6 0c0-2-1-3-3-6Z"/></svg>';
  const paw='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18q7-14 14 0c1 6-5 2-7 2s-8 4-7-2Z"/><ellipse cx="4" cy="10" rx="1.6" ry="2.3"/><ellipse cx="9" cy="5" rx="1.6" ry="2.3"/><ellipse cx="15" cy="5" rx="1.6" ry="2.3"/><ellipse cx="20" cy="10" rx="1.6" ry="2.3"/></svg>';
  function update(){
     const p=$('cover')?null:position();
@@ -156,15 +157,16 @@ export function classroomExam({rooms,position,prepare,resume,nearby,eligible,pet
     if(p&&room&&!current&&p[2]>=room.centre[2]&&p[2]<room.centre[2]+3.2&&locate([p[0],p[1],room.centre[2]])===room)current=room;
     if(sheet.open&&current!==room)sheet.close();
     room=current;
-    const ready=eligible();
+    const action=p&&!room?pond.action:null;
+    const ready=action?pond.ready()&&action!=='busy':eligible();
     // Track proximity even while a photo or a petting animation temporarily
     // disables interaction. Only leaving the area rearms the prompt.
-    const animal=p&&!room?nearby():null;
+    const animal=p&&!room&&!action?nearby():null;
     // A jump, a brief occlusion or switching lenses doesn't count as
     // leaving the cat. Keep the timer independent of button availability.
-    const lastHead=lastTarget?.at;
+    const lastHead=typeof lastTarget==='object'?lastTarget?.at:null;
     const stillNear=p&&lastHead&&Math.hypot(p[0]-lastHead.x,p[1]+lastHead.z)<=2&&Math.abs(p[2]-lastHead.y)<2.5;
-    const target=room||animal||(stillNear?lastTarget:null);
+    const target=action==='busy'?null:action||room||animal||(stillNear?lastTarget:null);
     if(target!==lastTarget){
        if(lastTarget){clearTimeout(timer);visibleUntil=0;lastTarget=null}
        if(target&&ready){
@@ -172,14 +174,15 @@ export function classroomExam({rooms,position,prepare,resume,nearby,eligible,pet
           timer=setTimeout(()=>{hint.hidden=true},2000)
        }
     }
-    if(animal!==cat){
+    if(animal!==cat||action!==fish){
+       fish=action;
        cat=animal;
-       title.textContent=cat?'摸摸猫咪':'模拟考试';
-       mobileHint.textContent=cat?'点「互动」抚摸':'点「互动」参加';
-       hint.firstElementChild.outerHTML=cat?paw:book;
-       if(touch)touch.innerHTML=(cat?paw:pencil)+'互动'
+       title.textContent=fish==='summon'?'水下有动静…':fish==='pat'?'摸摸头':cat?'摸摸猫咪':'模拟考试';
+       mobileHint.textContent=fish==='summon'?'点「互动」看看':fish==='pat'?'点「互动」抚摸':cat?'点「互动」抚摸':'点「互动」参加';
+       hint.firstElementChild.outerHTML=fish?ripple:cat?paw:book;
+       if(touch)touch.innerHTML=(fish?ripple:cat?paw:pencil)+'互动'
     }
-    can=!!(ready&&(cat||room));
+    can=!!(ready&&(cat||room||fish));
     const hide=!can||performance.now()>=visibleUntil;
     if(hint.hidden!==hide)hint.hidden=hide;
     if(touch&&touch.disabled===can)touch.disabled=!can
@@ -187,6 +190,7 @@ export function classroomExam({rooms,position,prepare,resume,nearby,eligible,pet
  function interact(){
     if(document.querySelector('dialog[open]')||$('cover'))return;
     update();if(!can)return;
+    if(fish){prepare(true);pond.start();update();return}
     const animal=cat;
     prepare(!!animal);
     if(animal){pet(animal);update();return}
@@ -196,7 +200,7 @@ export function classroomExam({rooms,position,prepare,resume,nearby,eligible,pet
  }
  function onTouch(){
     touch=document.createElement('button');touch.id='touchInteract';touch.disabled=!can;
-    touch.innerHTML=(cat?paw:pencil)+'互动';touch.onclick=interact;
+    touch.innerHTML=(fish?ripple:cat?paw:pencil)+'互动';touch.onclick=interact;
     $('touchStick').after(touch)
  }
  sheet.addEventListener('close',()=>{touch?.blur();update();resume()});

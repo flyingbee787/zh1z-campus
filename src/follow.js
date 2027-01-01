@@ -81,7 +81,10 @@ export function thirdPerson(scene,{world,actor,motor}){
     if(Math.abs(indoorMix-targetMix)<.002)indoorMix=targetMix;
     // Keep the user's chosen pitch even when a rail or desk clips the boom.
     // Never force a top-down angle to get a clear view of the avatar's feet.
-    const pitch=clamp(focus.rotation.x-(first?0:ride?.32:.235-.06*indoorMix),-1.4,first?1.35:.52);
+    // Briefly frame the hand and the head together. Retain the user's
+    // first-person setting, look controls, zoom and wall probes.
+    const patView=first&&pet?.fish?pet.reach:0;
+    const pitch=clamp(focus.rotation.x-(first?patView*.20:ride?.32:.235-.06*indoorMix),-1.4,first?1.35:.52);
     camera.rotation.set(pitch,bearing,0,'YXZ');
     boom.set(0,0,1).applyQuaternion(camera.quaternion);
     const base=root.position;
@@ -90,9 +93,9 @@ export function thirdPerson(scene,{world,actor,motor}){
     origin.copy(base);
     origin.y+=Math.min(eyeY,.905+.25*indoorMix);
     const bird=ride?.mount==='peacock';
-    const desired=zoom*(bird?2.11:ride?1.39:1)*(aspect<.9?(bird?1.31:1.16):1)*(1-.29*indoorMix);
-    let span=first?0:desired;
-    if(!first){
+    const desired=first?patView*(bird?4.8:aspect<.9?3.32:2.65):zoom*(bird?2.11:ride?1.39:1)*(aspect<.9?(bird?1.31:1.16):1)*(1-.29*indoorMix);
+    let span=desired;
+    if(desired>0){
        // A ray at the centre and one at each corner of the near plane. Stop
        // short of the first obstruction, including low ceilings and stair rails.
        const radius=clamp(aspect*.046,.06,.155);
